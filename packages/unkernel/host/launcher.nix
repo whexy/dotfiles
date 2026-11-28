@@ -32,6 +32,7 @@ let
     pkgs.runCommand "${hostName}-site"
       {
         nativeBuildInputs = [
+          pkgs.gzip
           pkgs.patch
           pkgs.tailwindcss_4
           pkgs.woff2
@@ -63,7 +64,8 @@ let
           mkdir -p $out/wland
           cp ${waylandWeb}/dist/*.mjs ${waylandWeb}/dist/wland.wasm $out/wland/
         ''}
-        ln -s ${unkernel.web} $out/unkernel
+        cp -rs ${unkernel.web} $out/unkernel
+        gzip -9n -c $out/unkernel/unkernel.wasm > $out/unkernel/unkernel.wasm.gz
         ln -s ${image} $out/${imageName}
         cp ${
           pkgs.writeText "config.json" (
@@ -107,10 +109,14 @@ let
     	handle /wisp/* {
     		respond 403
     	}
-    	handle {
-    		root * ${site}
-    		file_server
-    	}
+      handle {
+        root * ${site}
+        header /config.json Cache-Control no-cache
+        header /${imageName} Cache-Control "public, max-age=31536000, immutable"
+        file_server {
+          precompressed gzip
+        }
+      }
     }
   '';
 in

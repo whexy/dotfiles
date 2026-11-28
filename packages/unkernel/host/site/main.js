@@ -29,7 +29,6 @@ const mebibytes = (bytes) => `${(bytes / 1048576).toFixed(1)} MiB`;
 
 // ================= Boot milestones =================
 
-const startedAt = performance.now();
 const bootSummary = $("#boot-summary");
 const bootSteps = $("#boot-steps");
 const bootClock = $("#boot-clock");
@@ -42,7 +41,7 @@ let stepFraction = 0;
 let pendingStep = bootSteps.lastElementChild;
 
 const clock = setInterval(() => {
-  bootClock.textContent = elapsed(performance.now() - startedAt);
+  bootClock.textContent = elapsed(performance.now());
 }, 100);
 
 function meter() {
@@ -65,7 +64,7 @@ function bootStep(label, { pending = false, detail = "", fraction = 0 } = {}) {
   if (pending) mark.className = "spinner";
   const time = document.createElement("span");
   time.className = "step-time";
-  if (!pending) time.textContent = elapsed(performance.now() - startedAt);
+  if (!pending) time.textContent = elapsed(performance.now());
   step.replaceChildren(mark, text, time);
   step.toggleAttribute("data-pending", pending);
   pendingStep = pending ? step : null;
@@ -595,15 +594,6 @@ async function launchWindow(vm, config, app) {
 // ================= Boot =================
 
 async function boot() {
-  // The canvas caches cell widths on open, so load both faces before fitting.
-  await Promise.all([
-    init(),
-    document.fonts.load('400 14px "FiraCode Nerd Font"').catch(() => {}),
-    document.fonts.load('700 14px "FiraCode Nerd Font"').catch(() => {}),
-  ]);
-  const consoleEntry = { pane: consolePane };
-  tabs.set(consoleTab, consoleEntry);
-  const term = makeTerminal(consoleEntry);
   bootStep("Checking the browser", { pending: true });
   const support = await checkSupport();
   if (!support.ok) {
@@ -633,7 +623,6 @@ async function boot() {
   let consoleTail = "";
   const decoder = new TextDecoder();
   const onOutput = (bytes) => {
-    consoleEntry.write(bytes);
     if (initStarted) return;
 
     // NixOS does not use unkernel's distro init, so watch for its PID 1.
@@ -647,7 +636,9 @@ async function boot() {
       consoleTail = output.slice(-256);
     }
   };
-  const vm = await createKernel({
+  const bootAbort = new AbortController();
+  const kernel = createKernel({
+    signal: bootAbort.signal,
     shm: Boolean(config.wayland),
     onProgress: (progress) => {
       if (progress.stage === "memory") allocatedMemory = progress.mib;
@@ -663,6 +654,27 @@ async function boot() {
       ? { kind: "net", backend: { kind: "wisp", servers: wisp } }
       : wispBackend(wisp),
   });
+
+  // The canvas caches cell widths on open, so load both faces before fitting.
+  const consoleEntry = { pane: consolePane };
+  const terminal = Promise.all([
+    init(),
+    document.fonts.load('400 14px "FiraCode Nerd Font"').catch(() => {}),
+    document.fonts.load('700 14px "FiraCode Nerd Font"').catch(() => {}),
+  ]).then(() => {
+    const term = makeTerminal(consoleEntry);
+    tabs.set(consoleTab, consoleEntry);
+    return term;
+  });
+  const [vm, term] = await Promise.all([kernel, terminal]).catch((error) => {
+    bootAbort.abort();
+    void kernel.then((vm) => vm.stop()).catch(() => {});
+    throw error;
+  });
+  // The SDK stream replays output from before the terminal was ready.
+  void vm.output
+    .pipeTo(new WritableStream({ write: (bytes) => consoleEntry.write(bytes) }))
+    .catch((error) => say(`Console unavailable. ${error.message}`));
 
   term.onData((data) => vm.write(data));
   term.onResize(({ cols, rows }) => vm.resize(cols, rows));
@@ -694,7 +706,7 @@ async function boot() {
       newButton.disabled = false;
       bootStep("Guest sessions ready");
       clearInterval(clock);
-      const bootTime = elapsed(performance.now() - startedAt);
+      const bootTime = elapsed(performance.now());
       $("#boot-time").textContent = bootTime;
       hostState.textContent = running;
       $("#boot-log-slot").replaceWith(bootSteps);
