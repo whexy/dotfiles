@@ -3,6 +3,7 @@ let
   # /etc/ssh/ssh_host_ed25519_key.pub, which NixOS and nix-darwin decrypt
   # system secrets with.
   hosts = {
+    chicago = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJKDW6JzkLOjhvWBBhFiZqMxeRW706rS2XNdgEFeXjVA";
     deimos = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEX+M4F9kvZeY0HL6nZ+pdzxmH2eUK3mrNHsWUNQhW0N";
     ellison = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGmKjt3NKyjfZ0wWugesDqfxGrDo6GK1i5g8NXttpvkF";
     golf = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMLXuOJLk3WydJQdeb6LDj+vfQ+G2kUdQoI6C/ABOv58";
@@ -21,6 +22,8 @@ let
     "wenxuan@mars" = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMQzevRGCONPhEjcZlbH5DiTriJ5WyqWoXsFOHoYzk0o";
     "wenxuan@venus" =
       "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMwznMOaovDAHAi2vU4cfbx4uwmuqR9pmcYA0Ve1Ab9f";
+    "whexy@chicago" =
+      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN8J4tuNzSqYYuWv+vGmmvgfjUhSO1T+WJnCWkpVvZc4";
     "whexy@deimos" = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN3YA2Vx5EYRn2vuSid5G/BzDfK3wULoXFWf4Efd/JJU";
     "whexy@ellison" =
       "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIETKJhd4OHRakgkAbntRTvt/4cj2oDBKKhLh55gvme/a";

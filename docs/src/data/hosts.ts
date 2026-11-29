@@ -105,6 +105,14 @@ export const categories: Category[] = [
         note: "MacBook Air via nix-darwin.",
       },
       {
+        label: "chicago",
+        hardware: "MacBook Pro",
+        caps: ["base", "dev", "gui"],
+        cmd: "sudo darwin-rebuild switch --flake github:whexy/dotfiles#chicago",
+        nhCmd: "nh darwin switch --hostname chicago github:whexy/dotfiles",
+        note: "MacBook Pro via nix-darwin.",
+      },
+      {
         label: "sheridan",
         hardware: "Mac Mini",
         caps: ["base", "dev-lite", "gui"],

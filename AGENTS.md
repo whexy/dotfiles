@@ -819,9 +819,9 @@ no credentials of its own.
 
 Two features share `modules/home/agentic-tooling/video`:
 
-- `video.editing` (golf and wsl, the hosts with DaVinci Resolve Studio): the
-  Resolve MCP server and the `video-edit` skill. It requires video making,
-  which renders its B-roll.
+- `video.editing` (golf, chicago and wsl, the hosts with DaVinci Resolve
+  Studio): the Resolve MCP server and the `video-edit` skill. It requires
+  video making, which renders its B-roll.
 - `video.making`: HyperFrames, ManimGX, the `video-edit` CLI and the `broll`
   skill. The `dev` cap enables it wherever the machine has a GPU label.
 
@@ -876,8 +876,8 @@ redirect URIs for them.
 
 ## iPhone automation
 
-`dotfiles.agenticTooling.iphoneUse` (golf, mudd, deimos, sheridan) gives every
-agent iPhone Use's tools for the phones in
+`dotfiles.agenticTooling.iphoneUse` (golf, chicago, mudd, deimos, sheridan)
+gives every agent iPhone Use's tools for the phones in
 `modules/home/agentic-tooling/iphone/phones.nix`.
 
 Each phone runs WebDriverAgent on its own: it is launched as an installed app,
