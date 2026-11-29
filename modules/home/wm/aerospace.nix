@@ -18,7 +18,7 @@ in
   config = lib.mkIf (cfg.darwin.enable && cfg.darwin.windowManager == "aerospace") {
     programs.aerospace = {
       enable = true;
-      package = pkgs.unstable.aerospace;
+      package = pkgs.aerospace;
 
       # Let Home Manager manage Aerospace's launchd agent. Required by HM
       # 26.05 when `start-at-login = true` is set in userSettings, otherwise

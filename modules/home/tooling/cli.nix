@@ -42,10 +42,10 @@
         _1password-cli
       ]
       # macOS ships caffeinate.
-      ++ lib.optionals pkgs.stdenv.isLinux [
+      ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux [
         perSystem.self.caffeinate
       ]
-      ++ lib.optionals pkgs.stdenv.isDarwin [
+      ++ lib.optionals pkgs.stdenv.hostPlatform.isDarwin [
         # only available on macOS
         container
       ];

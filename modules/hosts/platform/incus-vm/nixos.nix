@@ -92,7 +92,6 @@ in
         "console=ttyS0,115200n8"
       ];
       initrd = {
-        systemd.enable = true;
         availableKernelModules = [
           "virtio_net"
           "virtio_pci"

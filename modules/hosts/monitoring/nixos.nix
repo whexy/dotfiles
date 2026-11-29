@@ -57,9 +57,6 @@ in
 
       services.beszel.agent = {
         enable = true;
-        # Package update reporting arrived in 0.21; the release channel has
-        # 0.18.
-        package = pkgs.unstable.beszel;
         environment = {
           KEY = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBlZA5rswnKHS8M8ZMxqTxlJ8FM0Y9Pt9jrt52kGfC3m";
           HUB_URL = "https://if.clusters.work";

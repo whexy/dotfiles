@@ -6,7 +6,7 @@
   ...
 }:
 {
-  config = lib.mkIf (config.dotfiles.tooling.debug.enable && pkgs.stdenv.isLinux) {
+  config = lib.mkIf (config.dotfiles.tooling.debug.enable && pkgs.stdenv.hostPlatform.isLinux) {
     home.packages =
       with pkgs;
       [
@@ -17,7 +17,7 @@
         rr
         strace
       ]
-      ++ lib.optionals pkgs.stdenv.isx86_64 [
+      ++ lib.optionals pkgs.stdenv.hostPlatform.isx86_64 [
         # only available on x86_64 Linux
         aflplusplus
         valgrind

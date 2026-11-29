@@ -1,22 +1,13 @@
 {
   pkgs,
-  inputs,
   flake,
-  system,
 }:
 
 # REA (Reverse Engineer Anything): a CLI and the stdio MCP server `rea mcp`.
 let
   inherit (pkgs) lib stdenv;
-  unstable = inputs.nixpkgs-unstable.legacyPackages.${system};
-
-  # REA admits only Ghidra 12.1 or newer, which the release branch does not
-  # have yet.
-  inherit (unstable) ghidra;
-  # The JDK Ghidra runs on under REA, which requires 25 or newer and also
-  # compiles its bridge with this javac. `tests.ghidra` fails when REA's
-  # requirement moves past it.
-  jdk = unstable.openjdk25;
+  inherit (pkgs) ghidra;
+  jdk = pkgs.openjdk25;
 
   # devDependencies only serve upstream's source checkout, and the vitepress
   # override belongs to one of them.

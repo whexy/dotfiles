@@ -10,8 +10,6 @@ args@{
 }:
 let
   osConfig = args.osConfig or null;
-  p = pkgs.unstable;
-  witr-pkg = p.witr;
 in
 {
   dotfiles = {
@@ -38,7 +36,7 @@ in
     packages =
       with pkgs;
       [
-        witr-pkg
+        witr
         curl
         inputs.home-manager.packages.${pkgs.stdenv.hostPlatform.system}.home-manager
         jq
@@ -49,8 +47,7 @@ in
         wget
         unzip
         zstd
-        # Not in the stable branch yet.
-        p.tailcat
+        tailcat
       ]
       # macOS ships the BSD userland, which lacks GNU tools like `timeout`.
       ++ lib.optionals pkgs.stdenv.hostPlatform.isDarwin [ coreutils ];

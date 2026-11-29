@@ -11,6 +11,7 @@ in
   config = lib.mkIf cfg.nushell.enable {
     programs.nushell = {
       enable = true;
+      loadSessionVariables = true;
 
       configFile.text = ''
         $env.config = {

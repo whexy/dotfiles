@@ -45,8 +45,6 @@ let
     exec ${pwndbgVenv}/bin/gdb "$@"
   '';
 
-  unstable = perSystem.nixpkgs-unstable;
-
   browser = lib.getExe pkgs.chromium;
 
   environment =
@@ -66,8 +64,8 @@ let
     }
     // lib.optionalAttrs cfg.firmware.enable {
       REA_BINWALK_COMMAND = lib.getExe pkgs.binwalk;
-      # REA's adapter targets 26.6.x, which only unstable has.
-      REA_UNBLOB_COMMAND = lib.getExe unstable.unblob;
+      # REA's adapter targets 26.6.x.
+      REA_UNBLOB_COMMAND = lib.getExe pkgs.unblob;
     }
     // lib.optionalAttrs cfg.javascript.enable {
       REA_WAKARU_COMMAND = lib.getExe perSystem.self.wakaru;

@@ -18,7 +18,7 @@ let
   inherit (style) colors;
 
   sketchybar = lib.getExe pkgs.sketchybar;
-  aerospace = lib.getExe pkgs.unstable.aerospace;
+  aerospace = lib.getExe pkgs.aerospace;
   paneru = lib.getExe config.services.paneru.finalPackage;
   jq = lib.getExe pkgs.jq;
   sshWindow = lib.getExe config.programs.ssh-window.package;

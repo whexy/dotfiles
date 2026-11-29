@@ -54,6 +54,8 @@ let
 in
 {
   config = lib.mkIf (cfg.zsh.devExtras || cfg.nushell.devExtras) {
+    # Atuin's nushell integration loads after fzf's, so it owns Ctrl-R.
+    programs.fzf.historyWidget.nushell.command = "";
     programs.atuin = {
       settings.sync_address = if relay.enable then relay.forwards.atuin.url else server;
       package = lib.mkIf relay.enable viaRelay;

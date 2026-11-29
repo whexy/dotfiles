@@ -1,7 +1,6 @@
 {
   config,
   flake,
-  inputs,
   lib,
   pkgs,
   perSystem,
@@ -20,8 +19,6 @@ let
   };
 in
 {
-  imports = [ inputs.bootvine.nixosModules.default ];
-
   config = lib.mkMerge [
     # Inert without systemd-boot. Each listed generation keeps its kernel and
     # initrd on the ESP, so under auto-upgrades an uncapped menu fills a

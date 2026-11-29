@@ -37,7 +37,7 @@ let
     lib.optional cfg.tmux.enable (adopt "tmux") ++ lib.optional cfg.zellij.enable (adopt "zellij");
 in
 {
-  config = lib.mkIf (cfg.adopt.enable && pkgs.stdenv.isLinux) {
+  config = lib.mkIf (cfg.adopt.enable && pkgs.stdenv.hostPlatform.isLinux) {
     home.packages = wrappers;
   };
 }

@@ -38,7 +38,7 @@ pkgs.stdenvNoCC.mkDerivation {
   buildInputs = [
     pkgs.qt6.qtdeclarative
   ]
-  ++ lib.optionals pkgs.stdenv.isLinux [ pkgs.qt6.qtwayland ];
+  ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux [ pkgs.qt6.qtwayland ];
   dontBuild = true;
 
   installPhase = ''

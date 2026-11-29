@@ -44,8 +44,7 @@ in
 {
   config = lib.mkIf (firefox.enable && firefox.mcp.enable) {
     dotfiles.agents.mcp.servers.firefox-devtools = {
-      # Not yet in the release branches; nixpkgs-unstable has it.
-      command = lib.getExe pkgs.unstable.firefox-devtools-mcp;
+      command = lib.getExe pkgs.firefox-devtools-mcp;
       args = [
         # Agents run on machines with no display, and even on desktops a
         # browser window they cannot see is only a distraction.
