@@ -142,7 +142,11 @@ evaluate() {
     cat "$out.ok"
     echo
   elif [ $# -gt 1 ]; then
-    # Find which of them fail.
+    # Find which of them fail. One at a time they take far longer, so a
+    # weight they outgrew together is worth fixing even when each passes.
+    if grep -q 'out of memory' "$out.err"; then
+      echo "warning: $root $* outgrew their weight in ci/eval-all.sh together; evaluating them one by one" >&2
+    fi
     for name in "$@"; do
       evaluate "$root" "$suffix" "$name" || status=1
     done
@@ -169,12 +173,13 @@ names() {
 
 # Peak memory of each evaluation in MiB, about a fifth above what was
 # measured. Darwin hosts read every other home for their Rex host list, so
-# they evaluate in one process, which shares that work.
+# they evaluate in one process, which shares that work; three of them peak
+# at 7010 MiB.
 nixos_weight=2304
 nixos_desktop_weight=3072 # seeley and ellison
 home_weight=1792
 darwin_weight=5632
-darwin_extra_weight=640
+darwin_extra_weight=1408
 
 # add_config_jobs [KIND...]: the jobs for darwin, nixos and home
 # configurations, all three by default.
