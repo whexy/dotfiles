@@ -47,7 +47,12 @@ let
       proxy = cfg.proxy.address;
       serves = lib.mapAttrsToList (name: serve: {
         inherit name;
-        inherit (serve) port target tls;
+        inherit (serve)
+          port
+          target
+          tls
+          http
+          ;
       }) cfg.serves;
     }
   );
@@ -125,8 +130,9 @@ in
       description = ''
         Ports of the node's tailnet addresses, each relayed to a loopback
         service of this host. The tailnet policy is the only gate in front of
-        the service, so it authenticates callers itself, as sshd does; it
-        sees every caller as loopback, and the relay's log names the node.
+        the service, so it authenticates callers itself, as sshd does. It
+        sees every caller as loopback unless `http` names the caller's
+        address; the relay's log names the node.
       '';
       type = lib.types.attrsOf (
         lib.types.submodule {
@@ -148,6 +154,17 @@ in
                 certificate and relay the plaintext, so a plain HTTP service
                 is reached at `https://<hostName>.<tailnet>:<port>`. The
                 tailnet needs MagicDNS and HTTPS certificates enabled.
+              '';
+            };
+            http = lib.mkOption {
+              type = lib.types.bool;
+              default = false;
+              description = ''
+                Whether to relay HTTP requests rather than bytes, keeping the
+                Host the caller asked for and setting `X-Forwarded-Proto`,
+                `-Host` and `-For` from the connection, as Tailscale Serve
+                does. A service that builds its own URLs from them, such as
+                T3 Code, needs it behind `tls`.
               '';
             };
           };

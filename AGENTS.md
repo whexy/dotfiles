@@ -1011,9 +1011,14 @@ the node is no gateway into the host's network.
   ssh host blocks reach, and their T3 Code servers on 35338.
 - A serve with `tls` ends TLS with the node's MagicDNS certificate, so a plain
   HTTP service is reached over HTTPS, as Tailscale Serve would serve it.
-- The tailnet policy is the only gate in front of a serve, and the service
-  sees every caller as loopback, so it authenticates callers itself, as sshd
-  and T3's pairing do. The relay's journal names each caller's node and login.
+- A serve with `http` relays requests rather than bytes, and sets
+  `X-Forwarded-Proto`, `-Host` and `-For` from the connection. T3's serve
+  needs it: its clients sign each request's URL, which the server rebuilds
+  from those headers.
+- The tailnet policy is the only gate in front of a serve, so the service
+  authenticates callers itself, as sshd and T3's pairing do. A byte serve's
+  service sees every caller as loopback; the relay's journal names each
+  caller's node and login.
 
 Every user on the host can connect to a loopback port, and any user can bind
 one the relay does not hold, so the check runs in both directions:

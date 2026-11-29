@@ -55,6 +55,7 @@ in
         port = flake.lib.t3.tailnetPort;
         target = "127.0.0.1:${toString flake.lib.t3.port}";
         tls = true;
+        http = true;
       };
 
       tunnels.services.t3code-tunnel = lib.mkIf cfg.server.tunnel.enable {
