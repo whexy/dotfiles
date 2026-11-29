@@ -75,7 +75,7 @@ printf '%s' "$NIX_CACHE_SIGNING_KEY" | tr -d '[:space:]' >"$keyfile"
 store="s3://nix?endpoint=$CI_CACHE_ENDPOINT&region=us-east-1&compression=zstd&multipart-upload=true&secret-key=$keyfile"
 
 # A check whose output a cache already holds passed when that output was
-# built, so only the others are built, and nothing is downloaded. A check is
+# built, so only the others are built, and no cached output is downloaded. A check is
 # skipped only on a cache's word, so a query that fails builds more.
 build_checks() {
   local system lines drv out path rest=() build=()
@@ -109,8 +109,9 @@ $(nix eval --raw --file flake.nix nixConfig --apply 'c: "extra-substituters = "
   done <<<"$lines"
   echo "Checks: $(wc -l <<<"$lines") in total, ${#build[@]} to build"
   if [ ${#build[@]} -gt 0 ]; then
-    # Check builds are linters and scripts; packages build in the update lane
-    # before it checks, so the cores stay within the job's weight.
+    # The update lane builds packages before it checks, so what builds here
+    # is mostly linters and wrappers; four cores keep a larger build near the
+    # job's weight, which nothing caps.
     nix build --no-link -L --cores 4 "${build[@]}"
   fi
 }

@@ -73,6 +73,10 @@ run_jobs() {
   fi
   cpus=$(nproc)
   echo "Running ${#pending[@]} jobs in $budget MiB"
+  # The cgroup's own peak counts the page cache, which unpacking the inputs
+  # fills; what the weights bound is the processes' anonymous memory.
+  sample_anon "$(own_cgroup)/memory.stat" "$eval_log/anon" &
+  local sampler=$!
   while [ ${#pending[@]} -gt 0 ] || [ ${#running[@]} -gt 0 ]; do
     rest=()
     for i in "${pending[@]}"; do
@@ -98,11 +102,27 @@ run_jobs() {
       unset "running[$pid]"
     fi
   done
-  peak="$(own_cgroup)/memory.peak"
-  if [ -r "$peak" ]; then
-    echo "Peak memory: $(($(cat "$peak") / 1048576)) MiB"
+  kill "$sampler" 2>/dev/null || true
+  if [ -s "$eval_log/anon" ]; then
+    echo "Peak memory of the jobs: $(($(cat "$eval_log/anon") / 1048576)) MiB"
   fi
   return "$failed"
+}
+
+# sample_anon STAT OUT: the most anonymous memory STAT reports, written to OUT
+# each second.
+sample_anon() {
+  local key value most=0
+  [ -r "$1" ] || return 0
+  while :; do
+    while read -r key value; do
+      if [ "$key" = anon ] && [ "$value" -gt "$most" ]; then
+        most=$value
+        echo "$most" >"$2"
+      fi
+    done <"$1"
+    sleep 1
+  done
 }
 
 eval_log=$(mktemp -d)
