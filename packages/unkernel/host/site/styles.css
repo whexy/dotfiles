@@ -211,7 +211,7 @@
   /* ================= Workspace ================= */
 
   .workspace {
-    @apply bg-ink relative grid min-h-0 min-w-0 overflow-hidden shadow-sm shadow-black/5 transition-colors duration-200 sm:mx-2 sm:mb-2 sm:rounded-2xl;
+    @apply bg-terminal relative grid min-h-0 min-w-0 overflow-hidden shadow-sm shadow-black/5 transition-colors duration-200 sm:mx-2 sm:mb-2 sm:rounded-2xl;
   }
 
   .workspace:has(> .startup:not([hidden])) {
@@ -223,7 +223,7 @@
   }
 
   .terminal-pane {
-    @apply bg-ink text-on-ink min-h-0 min-w-0 overflow-hidden ps-3 pe-1 pt-2 pb-1 sm:ps-4 sm:pt-3;
+    @apply bg-terminal text-on-terminal min-h-0 min-w-0 overflow-hidden ps-3 pe-1 pt-2 pb-1 sm:ps-4 sm:pt-3;
   }
 
   .terminal-pane[inert] {

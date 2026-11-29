@@ -5,8 +5,8 @@ come from the wxstack Frost assets imported by `site/styles.css`; modes,
 components and blocks are described by the `frost` skill, which also
 holds the page, component and review procedures. Load it for any UI
 work. TabOS is a dashboard-mode screen with a full-width workspace for
-terminal and Wayland panes. Its terminal uses an ink surface and the
-shared dotfiles terminal font.
+terminal and Wayland panes. Its terminal uses the always-dark
+`terminal` surface and the shared dotfiles terminal font.
 
 - Decide each screen's mode first: content (posts, docs, profile; the blog) or dashboard (data, admin, tools, monitoring). Ask when a screen mixes both. Each mode has its own blocks, motion and limits, and borrowing across them is how a calm page turns busy or a dashboard turns cramped.
 - Take every color, radius, shadow and font from `tokens.css`, and never write a hex code, px value or arbitrary `[...]` class outside it. A stray value is how a design drifts one screen at a time.
