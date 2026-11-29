@@ -60,8 +60,11 @@ if [ "$docs_only" = true ] && ! has checks; then
   exit 0
 fi
 
-# Every job needs the inputs, and evaluation would fetch them one at a time.
-nix flake prefetch-inputs --accept-flake-config .
+# An evaluation fetches each input as it reaches it, one at a time, so they
+# are all fetched in parallel beside the jobs, which wait only for one still
+# being fetched.
+nix flake prefetch-inputs --accept-flake-config . &
+prefetch=$!
 
 # shellcheck source=ci/eval-all.sh
 . "$here/eval-all.sh"
@@ -136,6 +139,7 @@ if ! run_jobs; then
   echo "Checks or configurations failed" >&2
   exit 1
 fi
+wait "$prefetch" || true
 if has checks; then
   wait "$archive"
 fi
