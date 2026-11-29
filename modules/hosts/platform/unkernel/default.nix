@@ -18,6 +18,15 @@
       default = [ ];
       description = "Applications offered by the browser launcher.";
     };
+    snapshot.freshUnits = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [ ];
+      description = ''
+        Units stopped, with their state and cache cleaned, before the
+        launcher saves the booted machine, and started in each machine the
+        page resumes from it, so that no two tabs share what they generate.
+      '';
+    };
     launcherSystem = lib.mkOption {
       type = lib.types.str;
       default = "x86_64-linux";

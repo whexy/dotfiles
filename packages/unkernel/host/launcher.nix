@@ -28,14 +28,56 @@ let
   # range of an older image.
   imageName = "${lib.substring 11 32 image.outPath}.erofs";
 
+  # The machine the page starts. A resumed one keeps the snapshot's, so it
+  # is also the machine the snapshot saves; psi=0 is the platform module's.
+  machine = {
+    cmdline = "console=hvc0 rdinit=/init psi=0 kw.user=${user}";
+    cpus = 4;
+    memoryMiB = 1536;
+    shm = waylandWeb != null;
+  };
+  hooks = system.dotfiles.platform.unkernel.snapshot.freshUnits != [ ];
+
+  # The booted machine, saved, which the page resumes in well under a
+  # second instead of booting the image. Its memory compresses to about a
+  # fifth, so Caddy serves it precompressed.
+  snapshot =
+    pkgs.runCommand "${hostName}-snapshot"
+      {
+        nativeBuildInputs = [
+          pkgs.gzip
+          pkgs.nodejs
+          pkgs.zstd
+        ];
+      }
+      ''
+        mkdir $out
+        node ${./snapshot.mjs} ${unkernel.web} ${image} $out/machine.kwsnap ${
+          lib.escapeShellArg (
+            builtins.toJSON (
+              machine
+              // {
+                inherit user;
+                prepare = if hooks then "/run/current-system/sw/bin/unkernel-prepare-snapshot" else null;
+              }
+            )
+          )
+        }
+        zstd -q -19 -T$NIX_BUILD_CORES -k $out/machine.kwsnap
+        gzip -9n -k $out/machine.kwsnap
+      '';
+  snapshotName = "${lib.substring 11 32 snapshot.outPath}.kwsnap";
+
   site =
     pkgs.runCommand "${hostName}-site"
       {
         nativeBuildInputs = [
           pkgs.gzip
+          pkgs.jq
           pkgs.patch
           pkgs.tailwindcss_4
           pkgs.woff2
+          pkgs.zstd
         ];
       }
       ''
@@ -65,19 +107,40 @@ let
           cp ${waylandWeb}/dist/*.mjs ${waylandWeb}/dist/wland.wasm $out/wland/
         ''}
         cp -rs ${unkernel.web} $out/unkernel
-        gzip -9n -c $out/unkernel/unkernel.wasm > $out/unkernel/unkernel.wasm.gz
+        find $out/unkernel -type d -exec chmod u+w {} +
         ln -s ${image} $out/${imageName}
-        cp ${
-          pkgs.writeText "config.json" (
-            builtins.toJSON {
-              image = imageName;
-              wisp = "wisp/";
-              inherit hostName user;
-              inherit (system.dotfiles.platform.unkernel) apps;
-              wayland = waylandWeb != null;
-            }
-          )
-        } $out/config.json
+        for ext in "" .zst .gz; do
+          ln -s ${snapshot}/machine.kwsnap$ext $out/${snapshotName}$ext
+        done
+        chmod u+w $out/index.html
+        substituteInPlace $out/index.html --replace-fail @snapshot@ ${snapshotName}
+        # The page fills the snapshot's memory as it arrives, and
+        # Content-Length gives only the compressed size.
+        jq --argjson size "$(stat -c %s ${snapshot}/machine.kwsnap)" \
+          '.snapshot.size = $size' ${
+            pkgs.writeText "config.json" (
+              builtins.toJSON {
+                image = imageName;
+                snapshot = {
+                  url = snapshotName;
+                  resume = if hooks then "/run/current-system/sw/bin/unkernel-resume" else null;
+                };
+                wisp = "wisp/";
+                inherit hostName machine user;
+                inherit (system.dotfiles.platform.unkernel) apps;
+                wayland = waylandWeb != null;
+              }
+            )
+          } > $out/config.json
+
+        # Caddy serves these precompressed; the page loads them all at start.
+        # zstd skips a symlink it is given by name, as the SDK's files are.
+        find -L $out -type f \( -name '*.html' -o -name '*.js' -o -name '*.mjs' \
+          -o -name '*.css' -o -name '*.json' -o -name '*.wasm' \) -print0 |
+          while IFS= read -r -d "" file; do
+            zstd -q -19 -c < "$file" > "$file.zst"
+            gzip -9n -c < "$file" > "$file.gz"
+          done
       '';
 
   # Range requests read the image lazily, and the isolation headers give the
@@ -113,8 +176,9 @@ let
         root * ${site}
         header /config.json Cache-Control no-cache
         header /${imageName} Cache-Control "public, max-age=31536000, immutable"
+        header /${snapshotName} Cache-Control "public, max-age=31536000, immutable"
         file_server {
-          precompressed gzip
+          precompressed zstd gzip
         }
       }
     }
@@ -162,5 +226,5 @@ pkgs.writeShellApplication {
       ;;
     esac
   '';
-  derivationArgs.passthru = { inherit image site; };
+  derivationArgs.passthru = { inherit image site snapshot; };
 }

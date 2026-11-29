@@ -1,5 +1,11 @@
 import { FitAddon, Terminal, init } from "./ghostty-web/ghostty-web.js";
-import { checkSupport, createKernel, wispBackend } from "./unkernel/web.mjs";
+import {
+  checkSupport,
+  createKernel,
+  decodeSnapshot,
+  loadKernelModule,
+  wispBackend,
+} from "./unkernel/web.mjs";
 import { attachWayland } from "./wayland.js";
 
 const $ = (selector) => document.querySelector(selector);
@@ -34,8 +40,8 @@ const bootSteps = $("#boot-steps");
 const bootClock = $("#boot-clock");
 const bootMeter = $("#boot-meter");
 const hostState = $("#host-state");
-// Milestones a successful boot completes; the meter counts them.
-const bootMilestones = 9;
+// Milestones a successful boot or resume completes; the meter counts them.
+const bootMilestones = 8;
 let doneSteps = 0;
 let stepFraction = 0;
 let pendingStep = bootSteps.lastElementChild;
@@ -52,6 +58,23 @@ function meter() {
 function bootStep(label, { pending = false, detail = "", fraction = 0 } = {}) {
   const step =
     pendingStep ?? bootSteps.appendChild(document.createElement("li"));
+  fillStep(step, label, { pending, detail });
+  pendingStep = pending ? step : null;
+  if (!pending) doneSteps += 1;
+  stepFraction = pending ? fraction : 0;
+  meter();
+}
+
+// A step that finished while another is still pending, listed before it.
+function bootStepBeside(label, { detail = "" } = {}) {
+  const step = document.createElement("li");
+  fillStep(step, label, { detail });
+  bootSteps.insertBefore(step, pendingStep);
+  doneSteps += 1;
+  meter();
+}
+
+function fillStep(step, label, { pending = false, detail = "" }) {
   const text = document.createElement("span");
   text.className = "step-label";
   text.textContent = label;
@@ -67,34 +90,13 @@ function bootStep(label, { pending = false, detail = "", fraction = 0 } = {}) {
   if (!pending) time.textContent = elapsed(performance.now());
   step.replaceChildren(mark, text, time);
   step.toggleAttribute("data-pending", pending);
-  pendingStep = pending ? step : null;
-  if (!pending) doneSteps += 1;
-  stepFraction = pending ? fraction : 0;
-  meter();
 }
 
-function reportBoot(progress) {
+// The page compiles the kernel itself, so the SDK reports no download or
+// compile.
+function reportBoot(progress, resuming) {
   switch (progress.stage) {
-    case "compile":
-      bootStep("Preparing the WebAssembly kernel", { pending: true });
-      break;
-    case "download": {
-      const asset = progress.what === "kernel" ? "kernel" : "initramfs";
-      const size = mebibytes(progress.loaded);
-      if (progress.done) {
-        bootStep(`Downloaded the ${asset}`, { detail: size });
-      } else {
-        const total = progress.total ? ` of ${mebibytes(progress.total)}` : "";
-        bootStep(`Downloading the ${asset}`, {
-          pending: true,
-          detail: `${size}${total}`,
-          fraction: progress.total ? progress.loaded / progress.total : 0,
-        });
-      }
-      break;
-    }
-    case "compiled":
-      bootStep("Compiled the kernel", { detail: elapsed(progress.ms) });
+    case "worker":
       bootStep("Opening the NixOS image", { pending: true });
       break;
     case "memory":
@@ -102,13 +104,67 @@ function reportBoot(progress) {
       bootStep("Allocated guest memory", { detail: `${progress.mib} MiB` });
       break;
     case "instantiate":
-      bootStep("Starting Linux", { pending: true });
+      bootStep(resuming ? "Resuming NixOS" : "Starting Linux", {
+        pending: true,
+      });
       break;
     case "start":
-      bootStep("Started Linux");
-      bootStep("Waiting for NixOS init", { pending: true });
+      if (resuming) {
+        bootStep("Resumed NixOS");
+        bootStep("Starting guest sessions", { pending: true });
+      } else {
+        bootStep("Started Linux");
+        bootStep("Waiting for NixOS init", { pending: true });
+      }
       break;
   }
+}
+
+// A disk's stamp names where it is read from, and the launcher saved the
+// machine from the image as a file. The image's name carries its hash and the
+// restore still checks its content, so the stamp of the URL it is served at
+// stands in. It is the stamp unkernel's HTTP disk gives (`base URL SIZE
+// VALIDATOR`); should that change, the resume fails and the page boots.
+async function servedStamp(url) {
+  const response = await fetch(url, { method: "HEAD" });
+  if (!response.ok) throw new Error(`HTTP ${response.status} for the image`);
+  const { headers } = response;
+  const validator = headers.get("etag") ?? headers.get("last-modified") ?? "";
+  return `base ${url} ${headers.get("content-length")} ${validator}`;
+}
+
+// The machine the launcher booted and saved, which the kernel resumes.
+async function fetchSnapshot({ url, size }) {
+  const label = "Downloading the saved machine";
+  bootStep(label, { pending: true });
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  const bytes = new Uint8Array(size);
+  const reader = response.body.getReader();
+  let loaded = 0;
+  let shown = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (loaded + value.length > size)
+      throw new Error(
+        "The saved machine is larger than its configuration says.",
+      );
+    bytes.set(value, loaded);
+    loaded += value.length;
+    if (performance.now() - shown > 100) {
+      shown = performance.now();
+      bootStep(label, {
+        pending: true,
+        detail: `${mebibytes(loaded)} of ${mebibytes(size)}`,
+        fraction: loaded / size,
+      });
+    }
+  }
+  if (loaded !== size) throw new Error("The saved machine arrived incomplete.");
+  const snapshot = decodeSnapshot(bytes);
+  bootStep("Downloaded the saved machine", { detail: mebibytes(size) });
+  return snapshot;
 }
 
 function bootFailed(message) {
@@ -146,15 +202,10 @@ function savePreferences(values) {
     // The current page can still use the selected values.
   }
 }
-const cpus = isolated
-  ? Number(params.get("cpus")) ||
-    saved.cpus ||
-    Math.min(4, navigator.hardwareConcurrency ?? 1)
-  : 1;
-const memory = Number(params.get("mem")) || saved.memory || 1536;
-fields.cpus.value = cpus;
+// The defaults are the guest configuration's machine, the one its snapshot saved.
+const requestedCpus = Number(params.get("cpus")) || saved.cpus;
+const requestedMemory = Number(params.get("mem")) || saved.memory;
 fields.cpus.disabled = !isolated;
-fields.memory.value = memory;
 fontSizeField.value = saved.fontSize ?? 14;
 
 // ================= Tabs =================
@@ -455,7 +506,7 @@ function makeTerminal(entry) {
 
 const login = "/run/current-system/sw/bin/bash";
 
-async function openSession(vm, user, app, { select = true } = {}) {
+async function openSession(vm, user, app, { select = true, attach } = {}) {
   const abort = new AbortController();
   const name =
     app?.name ?? (++shellNumber === 1 ? "Shell" : `Shell ${shellNumber}`);
@@ -472,10 +523,17 @@ async function openSession(vm, user, app, { select = true } = {}) {
   };
   if (select) selectTab(tab, true);
   try {
+    // A saved shell that is gone is no different from one never saved.
+    pty = attach
+      ? await vm
+          .attach(attach, { cols: term.cols, rows: term.rows })
+          .catch(() => undefined)
+      : undefined;
+    // The launcher's snapshot.mjs saves the shell this spawns.
     const args = app
       ? ["-lc", 'exec "$@"', "tabos", ...app.command]
       : ["-lc", 'exec "$SHELL" -l'];
-    pty = await vm.spawn(login, args, {
+    pty ??= await vm.spawn(login, args, {
       user,
       cols: term.cols,
       rows: term.rows,
@@ -618,6 +676,12 @@ async function boot() {
   const wisp = params.get("wisp") ?? proxy.href;
 
   bootStep("Read the guest configuration");
+  const { machine } = config;
+  const cpus = isolated ? requestedCpus || machine.cpus : 1;
+  const memory = requestedMemory || machine.memoryMiB;
+  fields.cpus.value = cpus;
+  fields.memory.value = memory;
+
   let allocatedMemory;
   let initStarted = false;
   let consoleTail = "";
@@ -637,23 +701,79 @@ async function boot() {
     }
   };
   const bootAbort = new AbortController();
-  const kernel = createKernel({
+  // The kernel compiles while the snapshot arrives. The bundle's SMP kernel
+  // is a patch that only the loader applies, and the loader's own fetch
+  // would skip the page's preload of the kernel.
+  const compileStarted = performance.now();
+  const kernelModule = fetch("unkernel/unkernel.wasm", {
     signal: bootAbort.signal,
-    shm: Boolean(config.wayland),
+  }).then((response) => {
+    if (!response.ok) throw new Error(`HTTP ${response.status} for the kernel`);
+    return loadKernelModule(response, {
+      smp: cpus > 1,
+      signal: bootAbort.signal,
+    });
+  });
+  kernelModule.catch(() => {});
+  const options = {
+    signal: bootAbort.signal,
+    shm: machine.shm,
     onProgress: (progress) => {
       if (progress.stage === "memory") allocatedMemory = progress.mib;
-      reportBoot(progress);
+      reportBoot(progress, resumed);
     },
     onOutput,
     distro: new URL(config.image, location.href).href,
-    cmdline: `console=hvc0 rdinit=/init kw.user=${config.user}`,
+    cmdline: machine.cmdline,
     memoryMiB: memory,
     worker: isolated,
     cpus,
     net: isolated
       ? { kind: "net", backend: { kind: "wisp", servers: wisp } }
       : wispBackend(wisp),
-  });
+  };
+  // A resume needs the snapshot's own CPUs and memory, and SMP's worker.
+  let resumed =
+    Boolean(config.snapshot) &&
+    isolated &&
+    cpus === machine.cpus &&
+    memory === machine.memoryMiB;
+  void kernelModule.then(() =>
+    bootStepBeside("Compiled the kernel", {
+      detail: elapsed(performance.now() - compileStarted),
+    }),
+  );
+  // The login shell the snapshot kept, for the first shell tab.
+  let savedShell;
+  const kernel = (async () => {
+    if (resumed) {
+      // The resumed guest is past init, so its output names no PID 1.
+      initStarted = true;
+      try {
+        const [module, restore, stamp] = await Promise.all([
+          kernelModule,
+          fetchSnapshot(config.snapshot),
+          servedStamp(options.distro),
+        ]);
+        restore.disks[0].stamp = stamp;
+        savedShell = restore.ttys?.[0];
+        return await createKernel({
+          ...options,
+          kernel: module,
+          restore,
+          transferRestore: true,
+        });
+      } catch (error) {
+        if (bootAbort.signal.aborted) throw error;
+        resumed = initStarted = false;
+        savedShell = undefined;
+        say(
+          `Booting NixOS, as the saved machine did not resume. ${error.message}`,
+        );
+      }
+    }
+    return createKernel({ ...options, kernel: await kernelModule });
+  })();
 
   // The canvas caches cell widths on open, so load both faces before fitting.
   const consoleEntry = { pane: consolePane };
@@ -693,12 +813,35 @@ async function boot() {
   $("#resources").textContent = running;
 
   let stopped = false;
-  void vm
-    .exec("/run/current-system/sw/bin/true", [], {
-      user: config.user,
-      timeout: 45000,
-      signal: AbortSignal.timeout(50000),
-    })
+  if (resumed && config.snapshot.resume) {
+    void vm
+      .exec(config.snapshot.resume, [], {
+        user: "root",
+        timeout: 45000,
+        signal: AbortSignal.timeout(50000),
+      })
+      .then((result) => {
+        if (result.exitCode !== 0)
+          throw new Error(
+            result.stderr.trim() || `It exited ${result.exitCode}.`,
+          );
+      })
+      .catch((error) => {
+        if (!stopped)
+          say(
+            `NixOS resumed, but its services did not restart. ${error.message}`,
+          );
+      });
+  }
+  // The launcher saved the machine only once it took sessions.
+  const sessions = resumed
+    ? Promise.resolve({ exitCode: 0 })
+    : vm.exec("/run/current-system/sw/bin/true", [], {
+        user: config.user,
+        timeout: 45000,
+        signal: AbortSignal.timeout(50000),
+      });
+  void sessions
     .then((result) => {
       if (result.exitCode !== 0)
         throw new Error(result.stderr.trim() || "Guest session check failed.");
@@ -714,7 +857,10 @@ async function boot() {
       // Someone already reading the console keeps it; the shell waits beside.
       const watching = startup.hidden && activeTab === consoleTab;
       showConsole();
-      openSession(vm, config.user, undefined, { select: !watching });
+      openSession(vm, config.user, undefined, {
+        select: !watching,
+        attach: savedShell,
+      });
     })
     .catch((error) => {
       if (!stopped) {
