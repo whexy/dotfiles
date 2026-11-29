@@ -104,6 +104,36 @@ func TestReplayedAnnouncementIsIgnored(t *testing.T) {
 	}
 }
 
+func TestReplayedCurrentAnnouncementClearsCheckFailure(t *testing.T) {
+	e, sw, _, notifier, calls := announcedEngine(t, shaA, state.State{LastSuccessSha: shaA, LastSeenSha: shaA, AnnouncedSeq: 12})
+	e.setPhase(state.PhaseCheckFailed)
+	e.recordFailure("ref lookup failed: timeout")
+	notifier.pending = []announce.Announcement{{Repo: "whexy/dotfiles", Ref: "master", Sha: shaA, Seq: 12}}
+
+	e.RunOnce(context.Background())
+
+	if e.phase != state.PhaseUpToDate || e.consecutiveFail != 0 || e.lastError != nil {
+		t.Fatalf("phase = %s, failures = %d, lastError = %v; want up to date", e.phase, e.consecutiveFail, e.lastError)
+	}
+	if len(sw.shas) != 0 || calls.Load() != 0 {
+		t.Fatalf("switches = %v, GitHub requests = %d; want neither", sw.shas, calls.Load())
+	}
+}
+
+func TestReplayedAnnouncementKeepsLaterTipsPhase(t *testing.T) {
+	st := state.State{LastSuccessSha: shaA, LastSeenSha: shaB, AnnouncedSeq: 12}
+	st.Ignore(shaB, state.PhaseCIFailed)
+	e, _, _, notifier, _ := announcedEngine(t, shaB, st)
+	e.setPhase(state.PhaseCIFailed)
+	notifier.pending = []announce.Announcement{{Repo: "whexy/dotfiles", Ref: "master", Sha: shaA, Seq: 12}}
+
+	e.RunOnce(context.Background())
+
+	if e.phase != state.PhaseCIFailed {
+		t.Fatalf("phase = %s, want %s", e.phase, state.PhaseCIFailed)
+	}
+}
+
 func TestAnnouncedIgnoredShaStaysIgnored(t *testing.T) {
 	st := state.State{LastSuccessSha: shaA, LastSeenSha: shaB}
 	st.Ignore(shaB, state.PhaseSwitchFailed)

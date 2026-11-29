@@ -330,6 +330,15 @@ func (e *Engine) cycle(ctx context.Context) time.Duration {
 // taken is never older than a commit the GitHub path switched to.
 func (e *Engine) applyAnnouncement(ctx context.Context, a announce.Announcement) time.Duration {
 	if a.Seq <= e.st.AnnouncedSeq {
+		// A reconnect replays the newest announcement, so seeing the one
+		// already taken again confirms the tip it names. That settles a check
+		// that failed while the stream was down, but only when the host runs
+		// that tip: a later commit GitHub showed failing or pending CI keeps
+		// its phase.
+		if a.Seq == e.st.AnnouncedSeq && a.Sha == e.st.LastSuccessSha && a.Sha == e.st.LastSeenSha {
+			e.clearFailures()
+			e.setPhase(state.PhaseUpToDate)
+		}
 		e.Log.Debug("announcement already taken", "seq", a.Seq, "sha", a.Sha)
 		return e.nextInterval()
 	}
