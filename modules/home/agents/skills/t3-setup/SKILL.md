@@ -13,8 +13,9 @@ instead, both set up by dotfiles:
 | Public, through a Cloudflare tunnel | `https://<host>-t3.clusters.work`        |
 | Tailnet, through Tailscale Serve    | `https://<host>.at-basking.ts.net:35338` |
 
-`<host>` is the dotfiles host name, which is also `hostname -s`. A host off
-the tailnet, such as b3srv0, has only the public route.
+`<host>` is the dotfiles host name, which is also `hostname -s`. A host that
+runs no Tailscale daemon (b3srv0, mars, venus) is on the tailnet through its
+tailnet relay instead, at `https://<host>-relay.at-basking.ts.net:35338`.
 
 The public route is up only if T3's descriptor answers. Every other
 `*.clusters.work` name also answers, with a 302 to whexy.com/404, so a status

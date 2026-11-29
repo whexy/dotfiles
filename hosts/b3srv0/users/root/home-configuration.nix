@@ -9,18 +9,18 @@
   ];
 
   dotfiles = {
-    autoUpgrade = {
-      enable = true;
-      # Off the tailnet, where CI announces commits; GitHub alone tells it.
-      notify.enable = false;
-    };
+    autoUpgrade.enable = true;
     tunnels.hostName = "b3srv0";
+    # Off the tailnet, so the tunnel is the server's public route.
     t3code = {
-      # Off the tailnet, so the tunnel is the server's only route.
-      server = {
-        enable = true;
-      };
+      server.enable = true;
       pair.enable = true;
+    };
+    # Runs no Tailscale daemon; the relay publishes the T3 server on the
+    # tailnet, and its agents and upgrader reach tailnet origins through it.
+    tailnetRelay = {
+      enable = true;
+      hostName = "b3srv0-relay";
     };
   };
 

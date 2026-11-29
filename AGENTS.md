@@ -147,7 +147,7 @@ Antigravity's own Gemini models and sends no Cloudflare Access headers:
 - It takes CLIProxyAPI's tailnet origin, or the relay where the home has one,
   so it is on (`dotfiles.agents.antigravity.enable`) wherever the host runs
   Tailscale or the relay. A standalone home on the tailnet sets it itself
-  (proxmox); b3srv0 has neither.
+  (proxmox).
 - It asks for models without their effort suffix, and sends the effort as the
   request's thinking level. CLIProxyAPI's live config
   (`oauth.model-alias.antigravity`, on its volume, not in clusters-work)
@@ -329,7 +329,7 @@ master commit that passes CI. CI's last passing step on a master push,
 `flake.lib.rollout`, on the cluster's tailnet relay. Daemons subscribe and
 switch at once, and poll GitHub only every 6 hours while the stream is up
 (every 10 minutes while it is down), so hosts behind one NAT stay within
-GitHub's unauthenticated rate limit. b3srv0, off the tailnet, polls only.
+GitHub's unauthenticated rate limit.
 
 - Woodpecker secrets, push events only: `rollout_signing_key` (the ed25519
   seed whose public key is `flake.lib.rollout.publicKey`) and
@@ -456,7 +456,7 @@ is set. The server listens only on loopback, at port 3773. On tailnet hosts
 (`dotfiles.t3code.server.tailnet.enable`, on by default wherever
 `dotfiles.network.tailscale` is), Tailscale Serve also publishes it at
 `https://<MagicDNS name>:35338`. Homes with a [tailnet relay](#tailnet-relay)
-and no Tailscale (mars, venus) publish it through the relay instead
+and no Tailscale (b3srv0, mars, venus) publish it through the relay instead
 (`server.relay.enable`), at `https://<host>-relay.at-basking.ts.net:35338`,
 and give the server that URL as `T3CODE_TAILNET_URL`, which it reports to
 clients as its tailnet route. Every server is published on the public
@@ -642,8 +642,8 @@ reach the Windows node on that port, and every Windows process, gets a shell
 as that user.
 
 Linux homes without a login server run Rex's personal server as a user service
-(`dotfiles.terminal.rex.server`), with `rex` on the profile. On homes that run
-the [tailnet relay](#tailnet-relay) (mars and venus), `server.hostName` gives
+(`dotfiles.terminal.rex.server`), with `rex` on the profile. On mars and
+venus, which run the [tailnet relay](#tailnet-relay), `server.hostName` gives
 it its own tsnet node, `<host>-rex`, which Rex serves on 443: clients add
 `https://<host>-rex.at-basking.ts.net`.
 
@@ -975,8 +975,8 @@ record in the zone, so only homes that run a tunnel can decrypt it (see
 ## Tailnet relay
 
 `dotfiles.tailnetRelay` (`modules/home/tailnet-relay`, `packages/tailnet-relay`)
-puts a home that runs no Tailscale daemon, such as the shared servers mars and
-venus, on the tailnet as a userspace (tsnet) node, `<hostName>` tagged
+puts a home that runs no Tailscale daemon, such as b3srv0 and the shared
+servers mars and venus, on the tailnet as a userspace (tsnet) node, `<hostName>` tagged
 `tag:tailnet-relay`, without root. Each forward relays plain HTTP from a
 loopback port to a tailnet HTTPS origin, opening the TLS itself. A feature adds
 its forward where the relay is enabled:
@@ -1008,7 +1008,8 @@ connection to a loopback service of the host. Targets must be loopback, so
 the node is no gateway into the host's network.
 
 - mars and venus serve their sshd on port 22, which the `mars` and `venus`
-  ssh host blocks reach, and their T3 Code servers on 35338.
+  ssh host blocks reach. b3srv0, mars and venus serve their T3 Code servers
+  on 35338.
 - A serve with `tls` ends TLS with the node's MagicDNS certificate, so a plain
   HTTP service is reached over HTTPS, as Tailscale Serve would serve it.
 - A serve with `http` relays requests rather than bytes, and sets

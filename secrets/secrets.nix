@@ -97,7 +97,7 @@ in
   # A Tailscale OAuth client secret that mints tag:tailnet-relay keys, for
   # the homes that run dotfiles.tailnetRelay.
   "tailnet-relay-oauth.age".publicKeys = to {
-    inherit (homes) "wenxuan@mars" "wenxuan@venus";
+    inherit (homes) "wenxuan@mars" "wenxuan@venus" "root@b3srv0";
   };
   # Homes that enable tooling.appStoreConnect: the dev and dev-lite homes.
   "app-store-connect-api-key.age".publicKeys = to devUsers;
