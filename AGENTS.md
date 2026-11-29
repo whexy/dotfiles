@@ -1160,7 +1160,10 @@ commit and push to master.
 only see files tracked by git.)
 
 Run `just verify` to evaluate every host and standalone home
-(`ci/eval-all.sh`, which CI runs too) and build the updater check.
+(`ci/eval-all.sh`, which CI runs too) and build the updater check. It runs
+as many evaluations at once as their memory weights fit in the cgroup's limit
+or the memory available (`EVAL_MEMORY`, in MiB, overrides it), and skips a
+host whose `hosts/<name>` tree is identical to one it already evaluates.
 Run `just check` to run formatters and linters checklists.
 
 ## Dev environment

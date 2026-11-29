@@ -22,7 +22,7 @@ check:
     nix build ".#checks.${SYSTEM}.pre-commit" -L --no-link
     echo "SUCCESS - All lint checks passed"
 
-# Evaluate every host and standalone home, as CI does (EVAL_JOBS=4 runs four at once)
+# Evaluate every host and standalone home, as CI does (EVAL_MEMORY=<MiB> caps the memory used)
 verify:
     ci/eval-all.sh
     @echo "Checking package updaters..."

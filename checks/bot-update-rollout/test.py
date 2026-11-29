@@ -37,6 +37,7 @@ case "$*" in
 *".#flake-lock-diff"*) echo "package report"; exit 0 ;;
 *".#github-app-token"*) echo token; exit 0 ;;
 *"--dry-run"*) printf '%s' "$DRY_RUN_PLAN"; exit 0 ;;
+*".#checks."*) echo "/nix/store/fixture-check.drv /nix/store/fixture-check"; exit 0 ;;
 esac
 case "$1" in
 eval) echo fixture ;;
@@ -74,6 +75,10 @@ STUB_SLEEP = """#!{bash}
 echo "sleep $*" >> "$CALLS"
 """
 
+STUB_UPGRADED = """#!{bash}
+echo "dotfiles-upgraded $*" >> "$CALLS"
+"""
+
 ORIGIN = "https://example.invalid/repo.git"
 REV = "a" * 40
 
@@ -93,7 +98,12 @@ def fixture(directory):
     root = Path(directory)
     bin_dir = root / "bin"
     bin_dir.mkdir()
-    for name, stub in (("nix", STUB_NIX), ("git", STUB_GIT), ("sleep", STUB_SLEEP)):
+    for name, stub in (
+        ("nix", STUB_NIX),
+        ("git", STUB_GIT),
+        ("sleep", STUB_SLEEP),
+        ("dotfiles-upgraded", STUB_UPGRADED),
+    ):
         path = bin_dir / name
         path.write_text(stub.format(bash=shutil.which("bash"), git=shutil.which("git")))
         path.chmod(0o755)
@@ -183,10 +193,15 @@ for name, commands in lanes.items():
         root, repo, env = fixture(directory)
         for hit, passes, expected in (("1", "0", 0), ("0", "1", 0), ("0", "0", 1)):
             (root / "calls").write_text("")
-            result = run(check, repo, dict(env, CACHE_HIT=hit, CHECK_PASS=passes))
+            env.update(CACHE_HIT=hit, CHECK_PASS=passes, CI_PIPELINE_EVENT="push")
+            result = run(check, repo, env)
             assert (result.returncode == 0) == (expected == 0), result.stderr
             calls = (root / "calls").read_text()
             assert ("nix build " in calls) == (hit == "0"), calls
+            # A push that passes records what the announce step announces with.
+            rollout = repo / ".git" / "ci-rollout"
+            assert rollout.exists() == (expected == 0), result.stderr
+            rollout.unlink(missing_ok=True)
     print(
         f"{name}: failed updates still pushed, rebased onto a moved master and rechecked, "
         "cached success reused, failed checks rejected"
@@ -226,6 +241,7 @@ for head, announced in (("a" * 40, True), ("b" * 40, False)):
     with tempfile.TemporaryDirectory() as directory:
         root, repo, env = fixture(directory)
         env.update(REMOTE_HEAD=head, CI_COMMIT_SHA="a" * 40, CI_PIPELINE_NUMBER="42")
+        (repo / ".git" / "ci-rollout").write_text("topic key /nix/store/fixture-upgraded\n")
         result = run(script, repo, env)
         assert result.returncode == 0, result.stderr
         calls = (root / "calls").read_text() if (root / "calls").exists() else ""
