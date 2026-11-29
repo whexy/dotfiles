@@ -18,10 +18,10 @@ let
   inherit (aiQuotaPackage)
     accents
     apiUrl
-    providers
     summaryFilter
     updateInterval
     ;
+  providers = lib.filter (p: lib.elem p.name cfg.aiQuota.providers) aiQuotaPackage.providers;
 
   curl = lib.getExe pkgs.curl;
   jq = lib.getExe pkgs.jq;

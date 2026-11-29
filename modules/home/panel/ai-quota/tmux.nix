@@ -20,10 +20,12 @@ let
 
   inherit (perSystem.self.ai-quota-popup)
     apiUrl
-    providers
     summaryFilter
     updateInterval
     ;
+  providers = lib.filter (
+    p: lib.elem p.name cfg.aiQuota.providers
+  ) perSystem.self.ai-quota-popup.providers;
 
   curl = lib.getExe pkgs.curl;
   jq = lib.getExe pkgs.jq;

@@ -7,6 +7,7 @@
 args@{
   config,
   lib,
+  perSystem,
   pkgs,
   ...
 }:
@@ -17,6 +18,7 @@ let
   autoHideMenuBar = display.autoHideMenuBar or true;
   macbookScreen = display.macbookScreen or false;
   sketchybarReserve = 34;
+  quotaProviders = map (p: p.name) perSystem.self.ai-quota-popup.providers;
 
   sketchybarItem = lib.types.submodule {
     options = {
@@ -98,16 +100,31 @@ in
     };
 
     renpho.enable = lib.mkEnableOption "Renpho smart-scale panel pill";
-    aiQuota.enable = lib.mkOption {
-      type = lib.types.bool;
-      default = config.dotfiles.agents.enable;
-      defaultText = lib.literalExpression "config.dotfiles.agents.enable";
-      description = "Whether to show AI quota pills in the bar and the tmux status line.";
-    };
-    aiQuota.showCountdown = lib.mkOption {
-      type = lib.types.bool;
-      default = false;
-      description = "Whether to show the reset countdown in AI quota bar pills.";
+    aiQuota = {
+      enable = lib.mkOption {
+        type = lib.types.bool;
+        default = config.dotfiles.agents.enable;
+        defaultText = lib.literalExpression "config.dotfiles.agents.enable";
+        description = "Whether to show AI quota pills in the bar and the tmux status line.";
+      };
+      providers = lib.mkOption {
+        type = lib.types.listOf (lib.types.enum quotaProviders);
+        default =
+          if pkgs.stdenv.hostPlatform.isDarwin then
+            [
+              "claude"
+              "codex"
+            ]
+          else
+            quotaProviders;
+        defaultText = lib.literalMD "`claude` and `codex` on macOS, every provider elsewhere";
+        description = "The providers whose quota the bars and the tmux status line show.";
+      };
+      showCountdown = lib.mkOption {
+        type = lib.types.bool;
+        default = false;
+        description = "Whether to show the reset countdown in AI quota bar pills.";
+      };
     };
 
     eww = {

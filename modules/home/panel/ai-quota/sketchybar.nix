@@ -239,7 +239,7 @@ let
     clickScript = popupClick provider;
   };
 
-  inherit (aiQuotaPackage) providers;
+  providers = lib.filter (p: lib.elem p.name cfg.aiQuota.providers) aiQuotaPackage.providers;
 
   # SketchyBar colors are 0xAARRGGBB.
   accentColor = p: "0xff${lib.removePrefix "#" p.accent.hex}";
