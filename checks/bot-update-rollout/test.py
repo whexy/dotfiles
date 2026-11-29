@@ -43,7 +43,7 @@ case "$1" in
 eval) echo fixture ;;
 path-info) test "$CACHE_HIT" = 1 ;;
 build) test "$CHECK_PASS" = 1 ;;
-shell) while [ "$1" != -c ]; do shift; done; shift; exec "$@" ;;
+shell) while [ "$1" != -c ]; do shift; done; shift; PATH="$SHELL_TOOLS:$PATH" exec "$@" ;;
 *) exit 0 ;;
 esac
 """
@@ -79,6 +79,79 @@ STUB_UPGRADED = """#!{bash}
 echo "dotfiles-upgraded $*" >> "$CALLS"
 """
 
+# What the nix-ci image puts on PATH: coreutils, grep, findutils, tar,
+# gzip, curl and git, but no sed or awk. A lane gets anything else through
+# `nix shell`.
+IMAGE_TOOLS = [
+    "[",
+    "base64",
+    "basename",
+    "bash",
+    "cat",
+    "chmod",
+    "cksum",
+    "comm",
+    "cp",
+    "curl",
+    "cut",
+    "date",
+    "dirname",
+    "du",
+    "echo",
+    "egrep",
+    "env",
+    "expr",
+    "false",
+    "find",
+    "grep",
+    "gzip",
+    "head",
+    "id",
+    "install",
+    "join",
+    "kill",
+    "ln",
+    "ls",
+    "md5sum",
+    "mkdir",
+    "mktemp",
+    "mv",
+    "nproc",
+    "od",
+    "paste",
+    "printf",
+    "pwd",
+    "readlink",
+    "realpath",
+    "rm",
+    "rmdir",
+    "seq",
+    "sh",
+    "sha256sum",
+    "shuf",
+    "sleep",
+    "sort",
+    "split",
+    "stat",
+    "tac",
+    "tail",
+    "tar",
+    "tee",
+    "test",
+    "timeout",
+    "touch",
+    "tr",
+    "true",
+    "uname",
+    "uniq",
+    "wc",
+    "which",
+    "xargs",
+    "yes",
+    "git",
+]
+SHELL_TOOLS = ["sed"]
+
 ORIGIN = "https://example.invalid/repo.git"
 REV = "a" * 40
 
@@ -107,7 +180,13 @@ def fixture(directory):
         path = bin_dir / name
         path.write_text(stub.format(bash=shutil.which("bash"), git=shutil.which("git")))
         path.chmod(0o755)
-    env = dict(os.environ, PATH=f"{bin_dir}:{os.environ['PATH']}")
+    tools, shell_tools = root / "tools", root / "shell-tools"
+    for directory, names in ((tools, IMAGE_TOOLS), (shell_tools, SHELL_TOOLS)):
+        directory.mkdir()
+        for name in names:
+            if found := shutil.which(name):
+                (directory / name).symlink_to(found)
+    env = dict(os.environ, PATH=f"{bin_dir}:{tools}", SHELL_TOOLS=str(shell_tools))
     env.update(
         HOME=directory,
         GIT_CONFIG_NOSYSTEM="1",

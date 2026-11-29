@@ -51,31 +51,34 @@ store="s3://nix?endpoint=$CI_CACHE_ENDPOINT&region=us-east-1&compression=zstd&mu
 archive=$!
 
 # A check whose output a cache already holds passed when that output was
-# built, so only the others are built, and nothing is downloaded.
+# built, so only the others are built, and nothing is downloaded. A check is
+# skipped only on a cache's word, so a query that fails builds more.
 build_checks() {
-  local system lines drv out missing fetchable build=()
+  local system lines drv out path rest=() build=()
+  local -A cached=()
   system=$(nix eval --raw --impure --expr builtins.currentSystem)
   # shellcheck disable=SC2016
   lines=$(nix eval --accept-flake-config --no-eval-cache --raw ".#checks.$system" --apply 'cs: builtins.concatStringsSep "\n"
     (map (n: "${cs.${n}.drvPath} ${cs.${n}.outPath}")
       (builtins.filter (n: builtins.match "(nixos|darwin)-.*" n == null) (builtins.attrNames cs)))')
-  # Outputs the CI cache lacks; all of them if it cannot be asked.
   # shellcheck disable=SC2046
-  missing=$(nix path-info --json --json-format 1 --option substitute false --store "$CI_CACHE_ENDPOINT/nix" \
-    $(cut -d' ' -f2 <<<"$lines") 2>/dev/null | grep -oE '"/nix/store/[^"]+":null' | tr -d '"' | sed 's/:null$//') ||
-    missing=$(cut -d' ' -f2 <<<"$lines")
-  # Of those, the ones no other substituter has either, such as the fork's
-  # Cachix for t3code-fork.
-  if [ -n "$missing" ]; then
-    # shellcheck disable=SC2046
-    fetchable=$(nix build --accept-flake-config --dry-run $(grep -F -f <(printf '%s\n' "$missing") <<<"$lines" |
-      cut -d' ' -f1 | sed 's/$/^*/') 2>&1 | sed -n 's|^ *\(/nix/store/[^ ]*\)$|\1|p') || true
-    while read -r drv out; do
-      if grep -qxF "$out" <<<"$missing" && ! grep -qxF "$out" <<<"$fetchable"; then
-        build+=("$drv^*")
-      fi
-    done <<<"$lines"
+  while read -r path; do
+    cached[$path]=1
+  done < <(nix path-info --json --json-format 1 --option substitute false --store "$CI_CACHE_ENDPOINT/nix" \
+    $(cut -d' ' -f2 <<<"$lines") 2>/dev/null | grep -oE '"/nix/store/[^"]+":\{' | cut -d'"' -f2)
+  while read -r drv out; do
+    [ -n "${cached[$out]:-}" ] || rest+=("$drv^*")
+  done <<<"$lines"
+  # Another substituter may hold the rest, such as the fork's Cachix for
+  # t3code-fork.
+  if [ ${#rest[@]} -gt 0 ]; then
+    while read -r path; do
+      cached[$path]=1
+    done < <(nix build --accept-flake-config --dry-run "${rest[@]}" 2>&1 | grep -oE '^ +/nix/store/[^ ]+$' | tr -d ' ')
   fi
+  while read -r drv out; do
+    [ -n "${cached[$out]:-}" ] || build+=("$drv^*")
+  done <<<"$lines"
   echo "Checks: $(wc -l <<<"$lines") in total, ${#build[@]} to build"
   if [ ${#build[@]} -gt 0 ]; then
     # Check builds are linters and scripts; packages build in the update lane

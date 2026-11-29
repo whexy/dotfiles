@@ -34,14 +34,23 @@ add_job() {
 
 # The cgroup this shell runs in: the CI pod's, or a systemd scope's.
 own_cgroup() {
-  echo "/sys/fs/cgroup$(sed -n 's/^0:://p' /proc/self/cgroup)"
+  local line
+  while read -r line; do
+    if [[ $line == 0::* ]]; then
+      echo "/sys/fs/cgroup${line#0::}"
+    fi
+  done </proc/self/cgroup
 }
 
 # The tightest memory limit above this shell, or else the memory available,
 # less what the shell, the nix clients and the page cache need beside the jobs.
 memory_budget() {
-  local dir limit best
-  best=$(($(awk '/^MemAvailable:/ { print $2 }' /proc/meminfo) * 1024))
+  local dir limit best key value _
+  while read -r key value _; do
+    if [ "$key" = MemAvailable: ]; then
+      best=$((value * 1024))
+    fi
+  done </proc/meminfo
   dir=$(own_cgroup)
   while [[ $dir == /sys/fs/cgroup* ]]; do
     limit=$(cat "$dir/memory.max" 2>/dev/null || echo max)
@@ -58,6 +67,10 @@ run_jobs() {
   local budget=${EVAL_MEMORY:-$(memory_budget)} cpus used=0 i pid failed=0 peak
   local -A running=()
   local pending=("${!job_names[@]}") rest
+  if ! [[ $budget =~ ^[0-9]+$ ]]; then
+    echo "No memory budget: '$budget'" >&2
+    return 1
+  fi
   cpus=$(nproc)
   echo "Running ${#pending[@]} jobs in $budget MiB"
   while [ ${#pending[@]} -gt 0 ] || [ ${#running[@]} -gt 0 ]; do
