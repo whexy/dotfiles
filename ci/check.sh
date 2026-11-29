@@ -60,18 +60,6 @@ if [ "$docs_only" = true ] && ! has checks; then
   exit 0
 fi
 
-# An evaluation fetches each input only once it reaches it, and the inputs
-# of inputs only after those. Their store paths follow from flake.lock, so
-# they are all substituted at once, beside the jobs, which wait only for one
-# still on its way; one no cache has is left to the evaluation to fetch.
-inputs=$(nix flake archive --dry-run --json . | { grep -oE '"/nix/store/[^"]+"' || true; } | tr -d '"' | sort -u)
-prefetch=
-if [ -n "$inputs" ]; then
-  # shellcheck disable=SC2086
-  nix build --no-link --keep-going $inputs &
-  prefetch=$!
-fi
-
 # shellcheck source=ci/eval-all.sh
 . "$here/eval-all.sh"
 
@@ -144,9 +132,6 @@ fi
 if ! run_jobs; then
   echo "Checks or configurations failed" >&2
   exit 1
-fi
-if [ -n "$prefetch" ]; then
-  wait "$prefetch" || true
 fi
 if has checks; then
   wait "$archive"

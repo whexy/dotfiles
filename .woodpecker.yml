@@ -193,8 +193,10 @@ steps:
         # program's check put it in the CI cache.
         read -r topic public_key upgraded <"$(git rev-parse --git-dir)/ci-rollout"
         # A new Pod's first connections are refused for a moment.
-        curl -fsS --retry 20 --retry-delay 1 --retry-all-errors --max-time 30 -o /dev/null \
-          http://ntfy.ntfy.svc.cluster.local/v1/health || true
+        for attempt in $(seq 20); do
+          curl -fs -o /dev/null --max-time 2 http://ntfy.ntfy.svc.cluster.local/v1/health && break
+          sleep 0.5
+        done
         nix shell "$upgraded" -c dotfiles-upgraded announce \
           --url "http://ntfy.ntfy.svc.cluster.local/$topic" --public-key "$public_key" \
           --sha "$CI_COMMIT_SHA" --seq "$CI_PIPELINE_NUMBER"
