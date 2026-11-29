@@ -48,13 +48,38 @@ done
 # A skill edit can break its frontmatter or a patch over it, which the
 # agent-skills check catches. Beyond that, Nix passes skills through as paths
 # and reads markdown only as text, so editing them can break evaluation only
-# by removing a file.
-docs_only=$(nix eval --impure --expr '
-  let files = builtins.fromJSON (builtins.getEnv "CI_PIPELINE_FILES"); in
-  files != [ ] && builtins.all (f:
-    builtins.match "docs/.*|.*[.]md|modules/home/agents/skills/.*" f != null
-    && builtins.pathExists (./. + ("/" + f))
-  ) files' 2>/dev/null) || docs_only=false
+# by removing a file that a Nix file names as a path, or a directory the
+# removal emptied, which git then drops too.
+docs_only() {
+  local listed named path
+  listed=$(nix eval --raw --impure --expr '
+    let files = builtins.fromJSON (builtins.getEnv "CI_PIPELINE_FILES"); in
+    if files != [ ] && builtins.all (f:
+      builtins.match "docs/.*|.*[.]md|[.]agents/.*|modules/home/agents/skills/.*" f != null) files
+    then builtins.concatStringsSep "\n" ([ "docs-only" ]
+      ++ builtins.filter (f: !builtins.pathExists (./. + ("/" + f))) files)
+    else ""' 2>/dev/null) || return 1
+  [ "${listed%%$'\n'*}" = docs-only ] || return 1
+  [ "$listed" != docs-only ] || return 0
+  listed=${listed#docs-only$'\n'}
+  # The parser prints every path literal as an absolute path.
+  # shellcheck disable=SC2046
+  named=$(nix-instantiate --parse $(git ls-files '*.nix') | grep -oE "$PWD/[^] ;)}\"]*") || return 1
+  named=$'\n'"${named//$PWD\//}"$'\n'
+  while read -r path; do
+    while [ -n "$path" ] && [ ! -e "$path" ]; do
+      if [[ $named == *$'\n'"$path"$'\n'* || $named == *$'\n'"$path/"$'\n'* ]]; then
+        echo "$path is gone, and a Nix file names it" >&2
+        return 1
+      fi
+      [[ $path == */* ]] && path=${path%/*} || path=
+    done
+  done <<<"$listed"
+}
+docs_only=false
+if docs_only; then
+  docs_only=true
+fi
 if [ "$docs_only" = true ] && ! has checks; then
   echo "OK - only docs, markdown and skills changed"
   exit 0
