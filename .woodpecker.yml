@@ -76,6 +76,7 @@ steps:
       - event: manual
         branch: master
         evaluate: '(T3CODE_FORK_REV ?? "") == ""'
+    depends_on: []
     backend_options: *k8s_heavy
     environment: *github_app
     commands:
@@ -92,24 +93,37 @@ steps:
       - event: manual
         branch: master
         evaluate: '(T3CODE_FORK_REV ?? "") != ""'
+    depends_on: []
     backend_options: *k8s_heavy
     environment: *github_app
     commands:
       - *rex_netrc
       - bash ci/pin-t3code-fork.sh
-  # Build every check and evaluate every configuration.
+  # Build every check and evaluate every configuration, in two Pods at once,
+  # each with its own memory limit (ci/check.sh).
   check:
     image: ghcr.io/whexy/nix-ci:0.1.0-alpha.2
     backend_options: *k8s_heavy
     when:
       event: push
-    environment:
+    depends_on: []
+    environment: &check_environment
       <<: *ci_cache
       REX_PACKAGE_TOKEN:
         from_secret: rex_package_token
     commands:
       - *rex_netrc
-      - bash ci/check.sh
+      - bash ci/check.sh checks darwin home
+  check-nixos:
+    image: ghcr.io/whexy/nix-ci:0.1.0-alpha.2
+    backend_options: *k8s_heavy
+    when:
+      event: push
+    depends_on: []
+    environment: *check_environment
+    commands:
+      - *rex_netrc
+      - bash ci/check.sh nixos
   # Build docs (astro) only when docs/ changes on master
   build-docs:
     image: node:22-alpine
@@ -117,6 +131,7 @@ steps:
       - event: push
         branch: master
         path: "docs/**"
+    depends_on: []
     commands:
       - echo "=== Building docs with astro ==="
       - cd docs
@@ -130,6 +145,7 @@ steps:
       - event: push
         branch: master
         path: "docs/**"
+    depends_on: [build-docs, check, check-nixos]
     environment:
       CLOUDFLARE_API_TOKEN:
         from_secret: CLOUDFLARE_API_TOKEN
@@ -142,17 +158,23 @@ steps:
       - npx wrangler deploy
       - echo "OK - deployed"
   # Announce the commit to the hosts (flake.lib.rollout,
-  # packages/dotfiles-upgraded/README.md). No step sets depends_on, so this
-  # runs only once every step before it passed, and a failed announcement
-  # fails the push pipeline: GitHub then never reports success on a commit the
-  # hosts were not told about. Only the tip of master is announced, since a
-  # rerun of an older pipeline would hand hosts an older commit under a newer
+  # packages/dotfiles-upgraded/README.md). It depends on every other step of
+  # a push, and Woodpecker starts a step only while none has failed, so this
+  # runs only once all of them passed, and a failed announcement fails the
+  # push pipeline: GitHub then never reports success on a commit the hosts
+  # were not told about. Only the tip of master is announced, since a rerun
+  # of an older pipeline would hand hosts an older commit under a newer
   # pipeline number.
   announce:
     image: ghcr.io/whexy/nix-ci:0.1.0-alpha.2
     when:
       event: push
       branch: master
+    depends_on:
+      - check
+      - check-nixos
+      - name: deploy-docs
+        optional: true
     backend_options: *k8s_heavy
     environment:
       <<: *ci_cache
@@ -170,19 +192,30 @@ steps:
         # ci/check.sh recorded these, so this Pod evaluates nothing; the
         # program's check put it in the CI cache.
         read -r topic public_key upgraded <"$(git rev-parse --git-dir)/ci-rollout"
+        # A new Pod's first connections are refused for a moment.
+        curl -fsS --retry 20 --retry-delay 1 --retry-all-errors --max-time 30 -o /dev/null \
+          http://ntfy.ntfy.svc.cluster.local/v1/health || true
         nix shell "$upgraded" -c dotfiles-upgraded announce \
           --url "http://ntfy.ntfy.svc.cluster.local/$topic" --public-key "$public_key" \
           --sha "$CI_COMMIT_SHA" --seq "$CI_PIPELINE_NUMBER"
   # Report a failure on master to the T3 Code task that repairs it (see
-  # AGENTS.md). It runs last and no step sets depends_on, so the steps run in
-  # order and a failure in any of them reaches this one. Should the task not
-  # take the report, the alert webhook sends it to WeChat instead.
+  # AGENTS.md). It depends on every other step, so it runs last and a failure
+  # in any of them reaches this one. Should the task not take the report, the
+  # alert webhook sends it to WeChat instead.
   report-failure:
     image: curlimages/curl:8.19.0
     when:
       - event: [push, cron, manual]
         branch: master
         status: failure
+    depends_on:
+      - { name: update, optional: true }
+      - { name: pin-t3code-fork, optional: true }
+      - { name: check, optional: true }
+      - { name: check-nixos, optional: true }
+      - { name: build-docs, optional: true }
+      - { name: deploy-docs, optional: true }
+      - { name: announce, optional: true }
     environment:
       T3_REPAIR_WEBHOOK:
         from_secret: t3_repair_webhook

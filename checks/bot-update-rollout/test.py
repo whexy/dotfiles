@@ -15,9 +15,16 @@ assert {"event": "push", "branch": "master"} in pipeline["when"]
 for cond in pipeline["when"]:
     events = cond["event"] if isinstance(cond["event"], list) else [cond["event"]]
     assert "pull_request" not in events, cond
-assert "push" in steps["check"]["when"]["event"]
+# The push pipeline's check steps share the parts of ci/check.sh between
+# them; the lanes run it whole.
 check = "bash ci/check.sh"
-assert check in steps["check"]["commands"]
+parts = set()
+for step in steps.values():
+    for command in step.get("commands", []):
+        if isinstance(command, str) and command.startswith(check + " "):
+            assert "push" in step["when"]["event"], step
+            parts.update(command.split()[2:])
+assert parts == {"checks", "darwin", "nixos", "home"}, parts
 
 # An update lane is a step that runs ci/update.sh.
 lanes = {
@@ -73,6 +80,11 @@ exec {git} "$@"
 # The push routine waits between attempts.
 STUB_SLEEP = """#!{bash}
 echo "sleep $*" >> "$CALLS"
+"""
+
+# The announce step waits for ntfy to answer.
+STUB_CURL = """#!{bash}
+exit 0
 """
 
 STUB_UPGRADED = """#!{bash}
@@ -176,6 +188,7 @@ def fixture(directory):
         ("git", STUB_GIT),
         ("sleep", STUB_SLEEP),
         ("dotfiles-upgraded", STUB_UPGRADED),
+        ("curl", STUB_CURL),
     ):
         path = bin_dir / name
         path.write_text(stub.format(bash=shutil.which("bash"), git=shutil.which("git")))
@@ -306,15 +319,32 @@ for overrides, outcome in (
     assert calls.count("git push") == (3 if "PUSH_OK" in overrides else 0), (overrides, calls)
 print("pin-t3code-fork: checked, rebased, pushed; every failure names its stage")
 
+
 # The announcement is the push pipeline's last passing step: it runs only on
 # master pushes, after every other step, and announces only the tip.
-names = list(pipeline["steps"])
-announce = pipeline["steps"]["announce"]
+# Woodpecker starts a step only while none has failed, so depending on every
+# other step means running after all of them passed.
+def depends(name):
+    found = set()
+    for dep in steps[name].get("depends_on", []):
+        dep = dep if isinstance(dep, str) else dep["name"]
+        found |= {dep} | depends(dep)
+    return found
+
+
+assert all("depends_on" in step for step in steps.values()), "a step runs at once"
+announce = steps["announce"]
 assert announce["when"] == {"event": "push", "branch": "master"}, announce["when"]
-assert not any("depends_on" in step for step in pipeline["steps"].values())
-assert names.index("announce") == names.index("report-failure") - 1, names
-for name in ("check", "build-docs", "deploy-docs"):
-    assert names.index(name) < names.index("announce"), name
+on_push = {
+    name
+    for name, step in steps.items()
+    if any(
+        "push" in (cond["event"] if isinstance(cond["event"], list) else [cond["event"]])
+        for cond in (step["when"] if isinstance(step["when"], list) else [step["when"]])
+    )
+}
+assert on_push - {"announce", "report-failure"} <= depends("announce"), depends("announce")
+assert set(steps) - {"report-failure"} <= depends("report-failure"), depends("report-failure")
 script = "\n".join(announce["commands"])
 for head, announced in (("a" * 40, True), ("b" * 40, False)):
     with tempfile.TemporaryDirectory() as directory:

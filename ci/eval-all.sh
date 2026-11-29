@@ -156,9 +156,14 @@ home_weight=1792
 darwin_weight=5632
 darwin_extra_weight=640
 
+# add_config_jobs [KIND...]: the jobs for darwin, nixos and home
+# configurations, all three by default.
 add_config_jobs() {
   local -A seen=()
-  local list name host weight darwin=()
+  local kinds=("$@") list name host weight darwin=()
+  if [ ${#kinds[@]} -eq 0 ]; then
+    kinds=(darwin nixos home)
+  fi
   config_skipped=0
   unique() {
     if [ -n "${seen[$1]:-}" ]; then
@@ -169,31 +174,37 @@ add_config_jobs() {
     seen[$1]=$3
   }
 
-  list=$(names darwinConfigurations)
-  for name in $list; do
-    unique "darwin:$(tree_hash "$name")" "darwinConfigurations.$name" "$name" && darwin+=("$name")
-  done
-  if [ ${#darwin[@]} -gt 0 ]; then
-    add_job darwin $((darwin_weight + (${#darwin[@]} - 1) * darwin_extra_weight)) \
-      evaluate darwinConfigurations system "${darwin[@]}"
+  if [[ " ${kinds[*]} " == *" darwin "* ]]; then
+    list=$(names darwinConfigurations)
+    for name in $list; do
+      unique "darwin:$(tree_hash "$name")" "darwinConfigurations.$name" "$name" && darwin+=("$name")
+    done
+    if [ ${#darwin[@]} -gt 0 ]; then
+      add_job darwin $((darwin_weight + (${#darwin[@]} - 1) * darwin_extra_weight)) \
+        evaluate darwinConfigurations system "${darwin[@]}"
+    fi
   fi
 
-  list=$(names nixosConfigurations)
-  for name in $list; do
-    unique "nixos:$(tree_hash "$name")" "nixosConfigurations.$name" "$name" || continue
-    case $name in
-    seeley | ellison) weight=$nixos_desktop_weight ;;
-    *) weight=$nixos_weight ;;
-    esac
-    add_job "$name" "$weight" evaluate nixosConfigurations config.system.build.toplevel "$name"
-  done
+  if [[ " ${kinds[*]} " == *" nixos "* ]]; then
+    list=$(names nixosConfigurations)
+    for name in $list; do
+      unique "nixos:$(tree_hash "$name")" "nixosConfigurations.$name" "$name" || continue
+      case $name in
+      seeley | ellison) weight=$nixos_desktop_weight ;;
+      *) weight=$nixos_weight ;;
+      esac
+      add_job "$name" "$weight" evaluate nixosConfigurations config.system.build.toplevel "$name"
+    done
+  fi
 
-  list=$(names legacyPackages.x86_64-linux.homeConfigurations)
-  for name in $list; do
-    host=${name#*@}
-    unique "home:${name%@*}:$(tree_hash "$host")" "homeConfigurations.\"$name\"" "$host" || continue
-    add_job "$name" "$home_weight" evaluate legacyPackages.x86_64-linux.homeConfigurations activationPackage "$name"
-  done
+  if [[ " ${kinds[*]} " == *" home "* ]]; then
+    list=$(names legacyPackages.x86_64-linux.homeConfigurations)
+    for name in $list; do
+      host=${name#*@}
+      unique "home:${name%@*}:$(tree_hash "$host")" "homeConfigurations.\"$name\"" "$host" || continue
+      add_job "$name" "$home_weight" evaluate legacyPackages.x86_64-linux.homeConfigurations activationPackage "$name"
+    done
+  fi
 }
 
 if [ "${BASH_SOURCE[0]}" = "$0" ]; then
