@@ -63,6 +63,12 @@ fi
 # shellcheck source=ci/eval-all.sh
 . "$here/eval-all.sh"
 
+# The inputs' store paths, which follow from flake.lock without fetching;
+# the last path is the flake's own.
+archived=$(nix flake archive --dry-run --json .)
+own=${archived##*\"path\":\"}
+inputs=$({ grep -oE '"/nix/store/[^"]+"' <<<"$archived" || true; } | tr -d '"' | grep -vxF "${own%%\"*}" | sort -u) || true
+
 keyfile=$(mktemp)
 trap 'rm -rf "$eval_log" "$keyfile"' EXIT
 printf '%s' "$NIX_CACHE_SIGNING_KEY" | tr -d '[:space:]' >"$keyfile"
@@ -109,11 +115,17 @@ $(nix eval --raw --file flake.nix nixConfig --apply 'c: "extra-substituters = "
   fi
 }
 
+archive=
 if has checks; then
   # nix-ci uploads only what it builds, so every Pod would otherwise fetch
-  # the flake inputs from GitHub and cache.nixos.org again.
-  { timeout 300 nix flake archive --accept-flake-config --to "$store" || echo "Could not upload the flake inputs"; } &
-  archive=$!
+  # the flake inputs from GitHub and cache.nixos.org again. Archiving fetches
+  # every input first, so it runs only for one the cache lacks.
+  # shellcheck disable=SC2086
+  if [ -z "$inputs" ] || ! known=$(nix path-info --json --json-format 1 --option substitute false \
+    --store "$CI_CACHE_ENDPOINT/nix" $inputs 2>/dev/null) || [[ $known == *'-source":null'* ]]; then
+    { timeout 300 nix flake archive --accept-flake-config --to "$store" || echo "Could not upload the flake inputs"; } &
+    archive=$!
+  fi
   add_job checks 2816 build_checks
 fi
 if [ "$docs_only" = true ]; then
@@ -129,11 +141,25 @@ else
     add_config_jobs "${kinds[@]}"
   fi
 fi
+# Evaluation fetches an input only when it reaches it, and the inputs of
+# inputs after those, so NixOS hosts would wait on one after another. Listing
+# the hosts has fetched the inputs everything starts from; the rest are
+# substituted at once beside the jobs, which wait only for one still on its
+# way. One no cache has is left to the evaluation to fetch.
+prefetch=
+if [ -n "$inputs" ]; then
+  # shellcheck disable=SC2086
+  nix build --no-link --keep-going $inputs &
+  prefetch=$!
+fi
 if ! run_jobs; then
   echo "Checks or configurations failed" >&2
   exit 1
 fi
-if has checks; then
+if [ -n "$prefetch" ]; then
+  wait "$prefetch" || true
+fi
+if [ -n "$archive" ]; then
   wait "$archive"
 fi
 record_rollout
