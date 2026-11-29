@@ -77,7 +77,17 @@ in
           outer = {
             left = 0;
             right = 0;
-            inherit (reserve) top bottom;
+            inherit (reserve) bottom;
+            # A list holds per-monitor values, the trailing number the rest;
+            # the pattern is a case-insensitive substring of the monitor name.
+            top =
+              if reserve.builtInTop == reserve.top then
+                reserve.top
+              else
+                [
+                  { monitor.built-in = reserve.builtInTop; }
+                  reserve.top
+                ];
           };
         };
 
@@ -171,5 +181,6 @@ in
         };
       };
     };
+
   };
 }

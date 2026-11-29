@@ -19,6 +19,7 @@ let
   macbookScreen = display.macbookScreen or false;
   dynamicIsland = display.dynamicIsland or false;
   sketchybarReserve = 34;
+  islandGap = 6;
   quotaProviders = map (p: p.name) perSystem.self.ai-quota-popup.providers;
 
   sketchybarItem = lib.types.submodule {
@@ -212,20 +213,27 @@ in
 
       # On notched MacBook panels macOS reserves the menu-bar height at the
       # top of the visible frame even with the menu bar auto-hidden, so a top
-      # reservation there would double-count it.
+      # reservation there would double-count it. That reservation ends just
+      # below a Dynamic Island, so the built-in display adds a gap that lets
+      # the island and its sibling capsules float clear of the windows.
       reserve = lib.mkOption {
         type = lib.types.attrsOf lib.types.int;
         readOnly = true;
         default =
           let
             shown = cfg.renderer == "sketchybar";
+            top = if shown && cfg.sketchybar.position == "top" && !macbookScreen then sketchybarReserve else 0;
           in
           {
-            top = if shown && cfg.sketchybar.position == "top" && !macbookScreen then sketchybarReserve else 0;
+            inherit top;
+            builtInTop = top + (if cfg.sketchybar.dynamicIsland then islandGap else 0);
             bottom = if shown && cfg.sketchybar.position == "bottom" then sketchybarReserve else 0;
           };
         defaultText = lib.literalMD "the bar's height at its edge while it renders";
-        description = "Pixels a window manager leaves free for the bar at the top and bottom screen edges.";
+        description = ''
+          Points a window manager leaves free for the bar at the top and
+          bottom screen edges; `builtInTop` is the top on the built-in display.
+        '';
       };
     };
   };

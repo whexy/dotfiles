@@ -86,7 +86,8 @@ in
             reap_empty_workspaces = true,
             ${lib.optionalString autoHideMenuBar "menubar_height = 0,\n"}
           },
-          padding = { top = ${toString reserve.top}, bottom = ${toString reserve.bottom}, left = 0, right = 0 },
+          -- One padding covers every display, so it takes the built-in one's.
+          padding = { top = ${toString reserve.builtInTop}, bottom = ${toString reserve.bottom}, left = 0, right = 0 },
           restore = { enabled = false },
           decorations = {
             -- Native macOS dimming of inactive windows (opacity only, no color).
