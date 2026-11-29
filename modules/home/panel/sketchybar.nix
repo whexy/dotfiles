@@ -138,7 +138,12 @@ let
       topmost=window
       padding_left=10
       padding_right=10
-    )
+    ${lib.optionalString cfg.sketchybar.dynamicIsland ''
+      # Items centre on the bar window, so on the built-in display the
+      # window becomes the island's band and every capsule lines up with it.
+      notch_offset=${toString style.island.top}
+      notch_display_height=${toString style.island.height}
+    ''})
     ${sketchybar} --bar "''${bar[@]}"
 
     defaults=(

@@ -2,6 +2,8 @@
 # modules add to it.
 { config }:
 let
+  islandShaped = config.dotfiles.panel.sketchybar.dynamicIsland;
+
   # macOS Liquid Glass palette (0xAARRGGBB): dark-variant system colors for
   # state, translucent white tints for the glass capsules. Status icons stay
   # monochrome white; color is reserved for state (charging, low, muted) and
@@ -23,18 +25,28 @@ let
     purple = "0xffbf5af2"; # systemPurple, neutral reading
   };
 
+  # The Dynamic Island's band on the built-in display, in points from the
+  # screen's top edge. Apple publishes no Mac island metrics; these are
+  # measured from a screenshot of the PROLED MacBook Pro under macOS 27,
+  # whose NSScreen reports a 40 pt top safe area and a 59 pt-wide island.
+  island = {
+    top = 8;
+    height = 31;
+  };
+
   # The capsule every item draws by default; brackets reuse it to draw one
-  # capsule behind a group of items.
+  # capsule behind a group of items. Beside a Dynamic Island it takes the
+  # island's height and full rounding, so the bubbles read as its siblings.
   capsule = {
     color = colors.glass;
-    height = 26;
-    corner_radius = 13;
+    height = if islandShaped then island.height else 26;
+    corner_radius = if islandShaped then island.height / 2 else 13;
     border_width = 1;
     border_color = colors.glassBorder;
   };
 in
 {
-  inherit colors capsule;
+  inherit colors capsule island;
 
   capsuleSettings = {
     "background.drawing" = "on";

@@ -17,6 +17,7 @@ let
   display = osConfig.dotfiles.hardware.display or { };
   autoHideMenuBar = display.autoHideMenuBar or true;
   macbookScreen = display.macbookScreen or false;
+  dynamicIsland = display.dynamicIsland or false;
   sketchybarReserve = 34;
   quotaProviders = map (p: p.name) perSystem.self.ai-quota-popup.providers;
 
@@ -199,6 +200,14 @@ in
         default = if autoHideMenuBar then "top" else "bottom";
         defaultText = lib.literalMD "`top` when the host auto-hides the menu bar, else `bottom`";
         description = "The screen edge SketchyBar sits on.";
+      };
+
+      dynamicIsland = lib.mkOption {
+        type = lib.types.bool;
+        readOnly = true;
+        default = dynamicIsland && cfg.sketchybar.position == "top";
+        defaultText = lib.literalMD "whether the host's Dynamic Island sits on the bar's edge";
+        description = "Whether SketchyBar shapes its built-in display's bar and capsules after the Dynamic Island.";
       };
 
       # On notched MacBook panels macOS reserves the menu-bar height at the

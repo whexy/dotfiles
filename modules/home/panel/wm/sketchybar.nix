@@ -149,11 +149,11 @@ let
       padding_left = 1;
       padding_right = 1;
       # The shared `spaces` bracket supplies the capsule; a workspace only
-      # draws its own background while active, as an inset blue pill.
+      # draws its own background while active, as a blue pill inset 3 pt.
       "background.drawing" = "off";
       "background.color" = colors.blue;
-      "background.height" = 20;
-      "background.corner_radius" = 10;
+      "background.height" = style.capsule.height - 6;
+      "background.corner_radius" = (style.capsule.height - 6) / 2;
     }
     // lib.optionalAttrs (!isPaneru) { script = workspacePlugin; };
     clickScript =
