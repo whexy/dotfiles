@@ -12,6 +12,7 @@ let
   meh = shared.meh.aerospace;
   inherit (config.dotfiles.panel.sketchybar) reserve;
   sketchybar = lib.getExe pkgs.sketchybar;
+  aerospace = "${config.programs.aerospace.package}/bin/aerospace";
 in
 {
   config = lib.mkIf (cfg.darwin.enable && cfg.darwin.windowManager == "aerospace") {
@@ -182,5 +183,13 @@ in
       };
     };
 
+    # Home Manager replaces ~/.aerospace.toml without telling the running
+    # server, which keeps its old settings until it reloads.
+    home.activation.aerospaceReloadConfig = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+      if ${aerospace} list-monitors >/dev/null 2>&1; then
+        run ${aerospace} reload-config \
+          || warnEcho "aerospace: reload-config failed; the running server keeps its old settings"
+      fi
+    '';
   };
 }
