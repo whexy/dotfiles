@@ -9,11 +9,11 @@ let
 in
 pkgs.stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "unkernel";
-  version = "0.2.0-261128-df6d726";
+  version = "0.3.0-261129-61519ce";
 
   src = pkgs.fetchurl {
     url = "https://registry.npmjs.org/unkernel/-/unkernel-${finalAttrs.version}.tgz";
-    hash = "sha256-Dr7sd8VpYTNs8nFN4z4kVmqvlA1V6jsZ+ksI9kLBbf0=";
+    hash = "sha256-vFkmBZO1FUEuByyRhCVrdYQW1GwX8YYJxQkAGeI0n1w=";
   };
 
   nativeBuildInputs = [ pkgs.makeWrapper ];
