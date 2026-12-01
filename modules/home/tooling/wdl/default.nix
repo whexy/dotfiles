@@ -3,14 +3,11 @@
 {
   config,
   lib,
-  pkgs,
   perSystem,
-  flake,
   ...
 }:
 {
   config = lib.mkIf config.dotfiles.tooling.wdl.enable {
     home.packages = [ perSystem.self.wdl ];
-    dotfiles.agents.skills = import ./skills.nix { inherit pkgs perSystem flake; };
   };
 }
