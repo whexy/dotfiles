@@ -51,6 +51,10 @@ in
       key = ">";
       action = ">gv";
     }
+    (windowKeymap "<C-h>" "<C-W>h" "Go to Left Window")
+    (windowKeymap "<C-j>" "<C-W>j" "Go to Lower Window")
+    (windowKeymap "<C-k>" "<C-W>k" "Go to Upper Window")
+    (windowKeymap "<C-l>" "<C-W>l" "Go to Right Window")
     (windowKeymap "<leader>-" "<C-W>s" "Split Window Below")
     (windowKeymap "<leader>|" "<C-W>v" "Split Window Right")
     (windowKeymap "<leader>wd" "<C-W>c" "Delete Window")

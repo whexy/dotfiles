@@ -110,15 +110,21 @@ in
               "s"
             ];
             key = "<esc>";
+            # <C-l> moves between windows, so normal-mode <Esc> also clears
+            # the multicursors Neovim's default <C-l> would. Insert mode keeps
+            # them: leaving insert must not end a multicursor edit.
             action.__raw = ''
               function()
                 vim.cmd("noh")
+                if vim.fn.mode() == "n" then
+                  vim.api.nvim_buf_clear_namespace(0, vim.api.nvim_create_namespace("nvim.multicursor"), 0, -1)
+                end
                 return "<esc>"
               end
             '';
             options = {
               expr = true;
-              desc = "Escape and Clear hlsearch";
+              desc = "Escape and Clear Highlights and Cursors";
             };
           }
           {
