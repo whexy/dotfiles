@@ -1,0 +1,124 @@
+--- a/SKILL.md
++++ b/SKILL.md
+@@ -30,48 +30,82 @@
+ 
+ ## Reach the user's fleet
+ 
+-Every command except `celld dev` and `celld deploy --dry-run` needs the
+-fleet's bucket. Ask the user for whichever of these is missing:
+-
+-| Value           | What it is                                                                                          |
+-| --------------- | --------------------------------------------------------------------------------------------------- |
+-| Bucket          | `s3://NAME[/PREFIX]`, `gs://NAME` or `az://NAME`; celld reads `CELLD_BUCKET`                         |
+-| Endpoint        | For an S3-compatible store other than AWS, its URL (`S3_ENDPOINT`), and the region (`AWS_REGION`)  |
+-| Credentials     | The bucket's keys, through the standard AWS, Google or Azure credential chain                       |
+-| App URL         | Where the fleet's public listener is reached                                                        |
+-| Internal access | Whether you can reach the nodes' internal listeners; `d1`, `kv`, `queue` and `diagnose` need them  |
+-
+-Never ask for credentials in chat, print them, pass them as arguments, or
+-write them to a file or the project. The user puts them in the environment
+-of your commands. If your harness has a secret-entry tool, you may use it and
+-pass the values in the environment of the single command that needs them.
+-
+-`celld deploy` makes its project the app of whatever bucket it is given.
+-Before the first deploy to a bucket, confirm with the user that it belongs to
+-this app.
++The user's fleets run on their Kubernetes cluster, one fleet per service,
++each in namespace `celld-<fleet>` with its own bucket, `s3://celld-<fleet>`.
++The clusters-work repository (`~/personal/clusters-work`, `docs/celld.md`)
++deploys and operates them. Its recipes read the fleet's bucket keys from the
++cluster with kubectl, into celld's environment only. Never read, print or
++export the keys yourself, and never ask the user for them.
++
++Run each recipe from the Wrangler project's directory, through clusters-work's
++dev shell. Below, `just` stands for
++`nix develop ~/personal/clusters-work -c just -f ~/personal/clusters-work/Justfile`.
++
++| Task                                   | Command                                                             |
++| -------------------------------------- | ------------------------------------------------------------------- |
++| Deploy the project                     | `just celld-deploy <fleet> .`                                       |
++| Deploy with deploy-time vars           | `just celld-deploy <fleet> . <vars-file>`, or `-` to read stdin     |
++| Read or write R2 objects               | `just celld <fleet> r2 list <bucket_name>`                          |
++| List Durable Objects                   | `just celld <fleet> cell list`                                      |
++| D1, KV, Queues                         | `just celld-node <fleet> kv list <namespace>`                       |
++| Fleet health: leases, peers, node load | `just celld-node <fleet> diagnose`                                  |
++| Node logs, every node                  | `kubectl -n celld-<fleet> logs -l app=celld -c celld --prefix -f`   |
++
++- **Deploy** with `just celld-deploy` wherever this skill says
++  `npm run deploy` or `celld deploy`: run the project's build first, then the
++  recipe. Never run `celld deploy` against a bucket yourself;
++  `celld deploy --dry-run` and `celld dev` need no fleet.
++- **Deploy-time vars** come from a file of `NAME=value` lines, or `-` to read
++  them from stdin, never from arguments. The recipe merges them into `vars`,
++  deploys, and deletes the merged config, which replaces the steps under
++  [Secrets](#secrets). Every later deploy must pass the same vars again.
++- `just celld` runs on this machine and reads the bucket directly, for `r2`
++  and `cell list`. `just celld-node` runs celld inside a fleet node, because
++  `d1`, `kv`, `queue` and `diagnose` call a node's internal listener, which
++  only the fleet's own Pods reach.
++- **D1 migrations** need their files in the node. `just celld-node` runs in
++  whichever node `deploy/celld` resolves to, so copy the project's
++  `wrangler.jsonc` and its `migrations_dir` to `/tmp/<dir>` in every node
++  (`kubectl -n celld-<fleet> get pods -l app=celld`), then run
++  `just celld-node <fleet> d1 migrations apply <database> /tmp/<dir>`:
++
++  ```sh
++  kubectl -n celld-<fleet> cp wrangler.jsonc <pod>:/tmp/<dir>/wrangler.jsonc -c celld
++  kubectl -n celld-<fleet> cp migrations <pod>:/tmp/<dir>/migrations -c celld
++  ```
++
++Worker `console` output is in the node logs as `cell_console` lines. Nodes
++otherwise log warnings and deployment adoption, so a node that does not adopt
++a deploy says why there. A node that loses its lease logs `SELF-FENCE:` and
++restarts.
++
++Where the Worker is reached:
++
++- **Tailnet:** `https://celld-<fleet>.at-basking.ts.net/`, the app URL for
++  checking a deployment, from any tailnet device the ACL lets reach it.
++  `request.url` carries that host, and the Tailscale identity headers
++  (`Tailscale-User-Login` and the rest) reach the Worker unchanged.
++- **Public:** only through a route in clusters-work, an HTTPRoute per fleet
++  (`docs/celld.md`, Public route). celld rejects a Wrangler `routes` key.
++
++A fleet's `egress` is `none` or `internet`. With `none` the Worker's `fetch`
++reaches nothing; with `internet` it reaches public sites. No Worker reaches
++private, tailnet or link-local addresses, so no cluster service either.
++
++A fleet runs exactly one app. Deploy only to the fleet named for this
++project, and confirm with the user before its first deploy. A new service
++gets a new fleet: one element (`fleet`, `egress`) in clusters-work's
++`gitops/argocd-apps/celld-fleets.yaml`, following that repository's rules and
++`docs/celld.md` (Add a fleet). Its nodes stay unready until the first deploy.
+ 
+ ## Get the CLI
+ 
+-Use the fleet's celld version: mixed versions cannot share a fleet, and the
+-CLI writes the format the nodes read. Download the release binary and verify
+-its build attestation:
+-
+-```sh
+-gh release download v0.6.3 -R denoland/celld -p 'celld-x86_64-unknown-linux-gnu.gz' -D <dir>
+-gh attestation verify <dir>/celld-x86_64-unknown-linux-gnu.gz -R denoland/celld
+-gunzip <dir>/celld-x86_64-unknown-linux-gnu.gz
+-```
+-
+-Releases also ship `aarch64-unknown-linux-gnu` and `aarch64-apple-darwin`.
+-`celld --version` prints the version.
+-
+-`celld dev` and `celld deploy` bundle with `esbuild` from `PATH` (or
+-`CELLD_ESBUILD`). Make it a devDependency and run celld through npm scripts,
+-which put `node_modules/.bin` on `PATH`:
+-
+-```sh
+-npm install -D esbuild
+-```
++Nix installs `celld` at the fleets' version and `esbuild` on this machine,
++and clusters-work's dev shell brings the same pair to the recipes; never
++download or npm-install either. Mixed versions cannot share a fleet, and both
++pins move only with the fleets. `celld --version` prints the version; if it
++differs from clusters-work's `nix/packages/celld.nix`, tell the user and do
++not deploy. A project's own `esbuild` devDependency still wins in npm scripts.
+ 
+ ## Set up the project
+ 

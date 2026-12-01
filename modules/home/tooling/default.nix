@@ -26,6 +26,7 @@
       cli.enable = lib.mkEnableOption "cf, the Cloudflare CLI, and its agent skill";
       apiToken.enable = lib.mkEnableOption "my scoped Cloudflare API token for cf, read from agenix on each run";
     };
+    celld.enable = lib.mkEnableOption "celld, the CLI for the cluster's celld fleets, and its agent skill";
     wdl.enable = lib.mkEnableOption "wdl, the CLI for Workers on a self-hosted WDL platform";
     clustersWorkKey.enable = lib.mkEnableOption "the clusters-work agenix key, which that repository's dev shell decrypts its secrets with";
     woodpecker = {
@@ -41,6 +42,7 @@
   imports = [
     ./app-store-connect/default.nix
     ./aws.nix
+    ./celld/default.nix
     ./cli.nix
     ./cloudflare/default.nix
     ./clusters-work.nix
