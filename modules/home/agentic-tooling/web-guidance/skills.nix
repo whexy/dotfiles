@@ -9,8 +9,8 @@
       reason = ''
         Upstream has agents fetch the CLI from npm on every run, which also
         sends usage telemetry; here Nix installs it with telemetry off, so
-        it runs offline. It also has agents end each reply with a section
-        on the guides they used.
+        it runs offline. It also has agents mention Modern Web Guidance in
+        their replies.
       '';
     };
     chrome-extensions = {
