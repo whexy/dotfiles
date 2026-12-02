@@ -1,5 +1,6 @@
 # System group: timezone, auto-upgrade, boot menu size, boot console,
-# developer documentation, Xcode management.
+# memory pressure (earlyoom, zram swap), developer documentation, Xcode
+# management.
 { config, lib, ... }:
 let
   cfg = config.dotfiles.system;
@@ -39,6 +40,12 @@ in
     fwupd.enable = lib.mkEnableOption "Linux Vendor firmware service";
 
     bootvine.enable = lib.mkEnableOption "bootvine, a live tree of systemd jobs on the console during boot (from the initrd) and shutdown";
+
+    earlyoom.enable = lib.mkEnableOption ''
+      earlyoom, which kills the process with the largest resident memory
+      before the kernel starts thrashing (NixOS)'';
+
+    zramSwap.enable = lib.mkEnableOption "compressed swap in RAM (zram, NixOS)";
 
     docs.enable = lib.mkEnableOption "developer documentation (man pages for syscalls & libc, sections 2 and 3)";
 

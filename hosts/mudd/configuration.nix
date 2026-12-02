@@ -18,7 +18,11 @@
   };
 
   dotfiles = {
-    system.autoUpgrade.enable = true;
+    system = {
+      autoUpgrade.enable = true;
+      earlyoom.enable = true;
+      zramSwap.enable = true;
+    };
     platform.qemuGuest.enable = true;
     services.openssh.cloudflareAccess.enable = true;
   };
