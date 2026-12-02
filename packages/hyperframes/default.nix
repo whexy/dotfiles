@@ -101,17 +101,19 @@ pkgs.buildNpmPackage (finalAttrs: {
   # then fails to rewrite them; the copies get their owner write bit back.
   postPatch = npm.postPatch + ''
 
-    # Module file names change with every release, and the template copy
-    # goes through whichever helper upstream currently uses, so the copy is
-    # found by its arguments.
-    copyTemplate='[A-Za-z_$][A-Za-z0-9_$]*\(templateDir, destDir[^;]*\);'
+    # Module file names change with every release, and the copies go through
+    # whichever helpers upstream currently uses, so they are found by their
+    # arguments: the template's top-level copy, and the single files.
+    copyTemplate='[A-Za-z_$][A-Za-z0-9_$]*\(templateDir, destDir\);'
+    copyFile='[A-Za-z_$][A-Za-z0-9_$]*\(src, dest\);'
     init=$(grep -lE "$copyTemplate" dist/*.js)
     [ "$(printf '%s\n' "$init" | wc -l)" -eq 1 ]
     [ "$(grep -cE "$copyTemplate" "$init")" -eq 1 ]
-    sed -Ei "s/$copyTemplate/& makeCopyWritable(templateDir, destDir);/" "$init"
-    substituteInPlace "$init" \
-      --replace-fail 'copyFileSync(src, dest);' \
-        'copyFileSync(src, dest); makeCopyWritable(src, dest);'
+    grep -qE "$copyFile" "$init"
+    sed -Ei \
+      -e "s/$copyTemplate/& makeCopyWritable(templateDir, destDir);/" \
+      -e "s/$copyFile/& makeCopyWritable(src, dest);/" \
+      "$init"
     cat >> "$init" <<'EOF'
     function makeCopyWritable(src, dest) {
       const fs = require("node:fs");
