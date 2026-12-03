@@ -79,8 +79,7 @@ def _is_toml(path: Path) -> bool:
 
 def _dumps(path: Path, doc: Table) -> str:
     if _is_toml(path):
-        # tomlkit annotates its API with bare generics.
-        return tomlkit.dumps(doc)  # pyright: ignore[reportUnknownMemberType]
+        return tomlkit.dumps(doc)
     return json.dumps(doc, indent=2) + "\n"
 
 

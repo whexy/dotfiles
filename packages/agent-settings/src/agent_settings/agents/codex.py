@@ -106,4 +106,4 @@ def _toml_value(value: object) -> str:
         table = tomlkit.inline_table()
         table.update(value)  # pyright: ignore[reportUnknownMemberType]
         return table.as_string()
-    return tomlkit.item(value).as_string()  # pyright: ignore[reportCallIssue, reportArgumentType, reportUnknownMemberType, reportUnknownVariableType]
+    return tomlkit.item(value).as_string()
