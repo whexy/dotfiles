@@ -22,11 +22,29 @@ let
   keyId = "X35TPPL7V7";
   issuerId = "ef1c3fa8-e9ae-4581-b6c8-fea147b0786a";
   keyPath = "${config.home.homeDirectory}/.appstoreconnect/private_keys/AuthKey_${keyId}.p8";
+
+  # asc refuses a key path with a symlink anywhere in it, and agenix serves
+  # the key through two: keyPath, then the secrets directory, which points
+  # at the generation activation made last. That target changes on every
+  # activation, so asc gets it resolved at each run; `symlink = false` would
+  # instead leave the decrypted key in the home on disk.
+  asc = pkgs.symlinkJoin {
+    inherit (perSystem.self.asc) name meta;
+    paths = [ perSystem.self.asc ];
+    nativeBuildInputs = [ pkgs.makeWrapper ];
+    postBuild = ''
+      wrapProgram $out/bin/asc --run '
+        if [ -n "''${ASC_PRIVATE_KEY_PATH-}" ]; then
+          ASC_PRIVATE_KEY_PATH=$(${pkgs.coreutils}/bin/realpath -e -- "$ASC_PRIVATE_KEY_PATH" 2>/dev/null || printf %s "$ASC_PRIVATE_KEY_PATH")
+          export ASC_PRIVATE_KEY_PATH
+        fi'
+    '';
+  };
 in
 {
   config = lib.mkIf cfg.enable {
     dotfiles.agents.skills = import ./skills.nix { inherit pkgs perSystem flake; };
-    home.packages = [ perSystem.self.asc ];
+    home.packages = [ asc ];
 
     age.secrets.app-store-connect-api-key = {
       file = ../../../../secrets/app-store-connect-api-key.age;
