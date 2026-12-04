@@ -15,7 +15,7 @@ pkgs.buildGo127Module {
     ];
   };
 
-  vendorHash = "sha256-nFLgVMVHlqzKDVOvvsR0tuwHEvwFcXMQWCAKz+Jk8j8=";
+  vendorHash = "sha256-R4DhYfEhBNUHEP4zjUDIYY3NTPHSbHAWuQTlfRMIJ/A=";
 
   meta = {
     description = "Userspace tailnet node that relays its own user's loopback connections to tailnet services";
