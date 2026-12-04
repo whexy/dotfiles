@@ -9,15 +9,14 @@ rec {
   # every machine but mudd, and logins to the Macs, whose sshd lacks mldsa44.
   rsa = "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAACAQCyTMg4Qh1nfqUPKvbZoUUWr5O8rTOtQ5cdFc2mrQ6bfSAYrTGX8YOosK69oPd3xpD5CkQk+nK/8P9PYJaU1r6C7sLnT62oobkN8IDJH9TLZIiOjBZ5PoV0O7cWmkp+DlOBJjc60XdUXoR4hBGMilwWRhxCiGo8SquZfsscpLbH3NWLJwcMnyKh5/gff+636bXHbG+b+oGTkRYA/0VryZ8IJrZVt9MdDVpPEq5CZqLidlg/meP3jYVCHeYOBQL4LP6sskero+ekQGUgjqKL9aiZkWNBz1OsyVBUgIgKN6MhNFOQHt7zKaYgo1GhP7KYgos+LvaNxn8XlnHh6ABPLBGaa3HWIJWWm3CiA1MPW9803+dtTVP5moOviqUL/hs17gLyak7+CNKCKAra00j0H/p9NQMt6yFg9IYirVFiuoF+JaM7aGI+GZ68z3vt9ap3v2ruthePeAjtJXU3lxG+Zi0rzP26BstkEL2l4hU2xdKyNaYjhhnMKiAxT86V243ZRbhrPD7Mgx65UPPFNIhKW0tR0298ZQLRZ06aEhf3WIShYcJRxBUyWlljYvdIOqTDnhGR7RzUA78HFRvxhI828Y7GERjdalqRYwl2u90QwR9+myOv5/X4Kjtn0YGQQOQ/cKDjoa/BM8ljMag6V7A0YUYHVMmRIv7Ho6VwwnCJzSGTAw==";
 
-  # 1Password's Ed25519 login and signing keys, which predate the two above.
-  ed25519 = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMdMvHl7VPzajwBjWw+pqcLatA42yWtQKiEPj/9VqI9i";
+  # 1Password's Ed25519 signing key, which signed commits before the RSA
+  # key took over. It only verifies those now.
   ed25519Signing = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPIcI4E3boeSWD5+eb9K6Zotw7dxjjvHP60tBjoM0uYn";
 
   # What every NixOS and nix-darwin host authorizes for its primary user.
   authorized = [
     mldsa44
     rsa
-    ed25519
   ];
 
   # The titles of the 1Password items above, which the 1Password agent
@@ -25,6 +24,5 @@ rec {
   # item without an error, so renaming an item takes it out of the agent.
   agentItems = [
     "MBP26-RSA4096"
-    "MBP22-ECC"
   ];
 }

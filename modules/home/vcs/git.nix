@@ -21,11 +21,12 @@ in
         GIT_CONFIG_NOSYSTEM = "1";
       };
 
-      # The Ed25519 key signed the history before the RSA key took over.
+      # The Ed25519 key verifies only commits dated before the RSA key took
+      # over: Ed25519 signatures are easy to forge from 2027-04-03.
       file.".git_allowed_signers" = lib.mkIf cfg.git.signing.enable {
         text = ''
           ${cfg.git.identity.email} ${signingKey}
-          ${cfg.git.identity.email} ${flake.lib.sshKeys.ed25519Signing}
+          ${cfg.git.identity.email} valid-before="20261205" ${flake.lib.sshKeys.ed25519Signing}
         '';
       };
     };

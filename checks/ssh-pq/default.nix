@@ -25,9 +25,10 @@ pkgs.testers.runNixOSTest {
         "mldsa44": "-t mldsa44-ed25519",
         "rsa4096": "-t rsa -b 4096",
         "ed25519": "-t ed25519",
+        "rsa2048": "-t rsa -b 2048",
     }
-    accepted = ["mldsa44", "rsa4096", "ed25519"]
-    refused = []
+    accepted = ["mldsa44", "rsa4096"]
+    refused = ["ed25519", "rsa2048"]
 
     start_all()
     server.wait_for_unit("sshd.service")

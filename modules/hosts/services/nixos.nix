@@ -15,6 +15,12 @@ in
           ClientAliveInterval = 30;
           ClientAliveCountMax = 3;
         }
+        # Ed25519 and ECDSA signatures, and RSA under 3072 bits, are easy to
+        # forge from 2027-04-03.
+        {
+          PubkeyAcceptedAlgorithms = "ssh-mldsa44-ed25519,rsa-sha2-512,rsa-sha2-256";
+          RequiredRSASize = 3072;
+        }
         (lib.mkIf cfg.openssh.hardened {
           PermitRootLogin = "no";
           PasswordAuthentication = false;

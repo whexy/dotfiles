@@ -18,6 +18,14 @@ in
           ClientAliveInterval 30
           ClientAliveCountMax 3
         ''
+        # Ed25519 and ECDSA signatures, and RSA under 3072 bits, are easy to
+        # forge from 2027-04-03. Apple's sshd 10.5p1 fails to start on an
+        # algorithm name it does not know, and cannot read the owner's
+        # mldsa44 key, so only RSA logs in.
+        ''
+          PubkeyAcceptedAlgorithms rsa-sha2-512,rsa-sha2-256
+          RequiredRSASize 3072
+        ''
         (lib.mkIf cfg.hardened ''
           PermitRootLogin no
           PasswordAuthentication no
