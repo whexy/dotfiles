@@ -81,6 +81,8 @@ in
 
   agentPolicy = import ./agent-policy.nix;
 
+  sshKeys = import ./ssh-keys.nix;
+
   inherit updater;
 
   skillRepo = import ./skill-repo.nix { inherit inputs updater; };

@@ -2,6 +2,7 @@
   config,
   pkgs,
   lib,
+  flake,
   ...
 }:
 let
@@ -19,9 +20,7 @@ in
       uid = 501;
       home = "/Users/${username}";
       shell = if config.dotfiles.shell.default == "nushell" then pkgs.nushell else pkgs.zsh;
-      openssh.authorizedKeys.keys = [
-        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMdMvHl7VPzajwBjWw+pqcLatA42yWtQKiEPj/9VqI9i"
-      ];
+      openssh.authorizedKeys.keys = flake.lib.sshKeys.authorized;
     };
 
     nix.settings.trusted-users = [

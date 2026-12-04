@@ -51,6 +51,21 @@ let
       });
   rexTerminfoHosts = "${config.xdg.configHome}/rex/terminfo-hosts";
 
+  # The hosts that authorize the owner's login keys (modules/hosts/user).
+  loginHosts =
+    file:
+    lib.concatMap (host: [
+      host
+      (flake.lib.tailnetHost (flake.lib.tailnetNode host))
+    ]) (lib.filter (host: builtins.pathExists ../../../hosts/${host}/${file}) hostNames);
+  nixosHosts = loginHosts "configuration.nix";
+  darwinHosts = loginHosts "darwin-configuration.nix";
+  # Apple's sshd names mldsa44 differently and cannot read the key, so the
+  # Macs always take the RSA key.
+  rsaHosts = darwinHosts ++ lib.optionals (!cfg.mldsa44Identity.enable) nixosHosts;
+  # The private key stays in 1Password; this names it to the agent.
+  rsaPublicKeyFile = ".ssh/1password-rsa.pub";
+
   relay = config.dotfiles.tailnetRelay;
   # The flake hosts by their bare names, which only MagicDNS resolves, apart
   # from offTailnetHosts.
@@ -69,6 +84,11 @@ in
     client.enable = lib.mkEnableOption ''
       the OpenSSH client commands. Under WSL they are Windows' own, so
       1Password's Windows SSH agent serves them
+    '';
+    mldsa44Identity.enable = lib.mkEnableOption ''
+      offering ~/.ssh/id_mldsa44_ed25519, the owner's mldsa44 login key, to
+      the NixOS hosts. Only mudd holds it; other homes log in with the RSA
+      key in 1Password
     '';
     windowMultiplexing.enable = lib.mkEnableOption ''
       WM-scoped SSH terminal multiplexing (oh-my-ghostty): the wrapped ssh
@@ -92,6 +112,10 @@ in
             "~/.1password/agent.sock";
       in
       {
+        home.file.${rsaPublicKeyFile} = lib.mkIf (!isWsl) {
+          text = flake.lib.sshKeys.rsa + "\n";
+        };
+
         # On WSL, ssh is aliased to ssh.exe which uses Windows SSH config,
         # so this config is only relevant for native Linux and macOS
         programs.ssh = {
@@ -110,6 +134,26 @@ in
                 IdentityAgent = identityAgent;
                 ServerAliveInterval = 25;
                 ServerAliveCountMax = 3;
+              };
+
+              # ssh offers agent keys before key files, so the mldsa44 key is
+              # offered alone. Until it exists, the agent's keys remain.
+              mldsa44 = lib.mkIf cfg.mldsa44Identity.enable {
+                header = "Match host ${lib.concatStringsSep "," nixosHosts} exec \"test -f %d/.ssh/id_mldsa44_ed25519\"";
+                IdentityFile = "~/.ssh/id_mldsa44_ed25519";
+                IdentitiesOnly = true;
+              };
+
+              # Naming the RSA key puts it ahead of the agent's other keys,
+              # which stay as the fallback.
+              rsa-login = {
+                header = "Match host ${lib.concatStringsSep "," rsaHosts}";
+                IdentityFile = "~/${rsaPublicKeyFile}";
+              };
+
+              "github.com" = {
+                IdentityFile = "~/${rsaPublicKeyFile}";
+                IdentitiesOnly = true;
               };
 
               # Root on a host the agent is forwarded to can sign with it. Git
