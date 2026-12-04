@@ -20,6 +20,7 @@ let
   dynamicIsland = display.dynamicIsland or false;
   sketchybarReserve = 34;
   islandGap = 6;
+  sketchybarStyle = import ./sketchybar-style.nix { inherit config; };
   quotaProviders = map (p: p.name) perSystem.self.ai-quota-popup.providers;
 
   sketchybarItem = lib.types.submodule {
@@ -211,22 +212,37 @@ in
         description = "Whether SketchyBar shapes its built-in display's bar and capsules after the Dynamic Island.";
       };
 
-      # On notched MacBook panels macOS reserves the menu-bar height at the
-      # top of the visible frame even with the menu bar auto-hidden, so a top
-      # reservation there would double-count it. That reservation ends just
-      # below a Dynamic Island, so the built-in display adds a gap that lets
-      # the island and its sibling capsules float clear of the windows.
+      # On notched MacBook panels macOS keeps the menu-bar height out of the
+      # built-in display's visible frame even with the menu bar auto-hidden,
+      # so `builtInTop` leaves it out; other displays give up nothing. Beside
+      # a Dynamic Island windows keep a gap below its band, and on other
+      # displays start where they do on the built-in one.
       reserve = lib.mkOption {
         type = lib.types.attrsOf lib.types.int;
         readOnly = true;
         default =
           let
             shown = cfg.renderer == "sketchybar";
-            top = if shown && cfg.sketchybar.position == "top" && !macbookScreen then sketchybarReserve else 0;
+            onTop = shown && cfg.sketchybar.position == "top";
+            islandShaped = cfg.sketchybar.dynamicIsland;
           in
           {
-            inherit top;
-            builtInTop = top + (if cfg.sketchybar.dynamicIsland then islandGap else 0);
+            top =
+              if !onTop then
+                0
+              else if islandShaped then
+                sketchybarStyle.island.safeArea + islandGap
+              else
+                sketchybarReserve;
+            builtInTop =
+              if !onTop then
+                0
+              else if islandShaped then
+                islandGap
+              else if macbookScreen then
+                0
+              else
+                sketchybarReserve;
             bottom = if shown && cfg.sketchybar.position == "bottom" then sketchybarReserve else 0;
           };
         defaultText = lib.literalMD "the bar's height at its edge while it renders";

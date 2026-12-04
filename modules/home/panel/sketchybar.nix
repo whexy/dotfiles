@@ -18,6 +18,12 @@ let
 
   sketchybar = lib.getExe pkgs.sketchybar;
 
+  # Items centre on the bar window. Beside a Dynamic Island the window is the
+  # island's band on every display, so each capsule lines up with the island
+  # and the bar keeps one shape when it spans displays without one.
+  barHeight = if cfg.sketchybar.dynamicIsland then style.island.height else 36;
+  barOffset = if cfg.sketchybar.dynamicIsland then style.island.top else 0;
+
   mkPlugin = name: pkgs.writeShellScript "sketchybar-${name}";
 
   clockPlugin = mkPlugin "clock" ''
@@ -127,10 +133,10 @@ let
   sketchybarConfig = pkgs.writeShellScript "sketchybarrc" ''
     bar=(
       position=${cfg.sketchybar.position}
-      height=36
+      height=${toString barHeight}
       color=${colors.bar}
       margin=0
-      y_offset=0
+      y_offset=${toString barOffset}
       corner_radius=0
       border_width=0
       shadow=off
@@ -138,12 +144,7 @@ let
       topmost=window
       padding_left=10
       padding_right=10
-    ${lib.optionalString cfg.sketchybar.dynamicIsland ''
-      # Items centre on the bar window, so on the built-in display the
-      # window becomes the island's band and every capsule lines up with it.
-      notch_offset=${toString style.island.top}
-      notch_display_height=${toString style.island.height}
-    ''})
+    )
     ${sketchybar} --bar "''${bar[@]}"
 
     defaults=(

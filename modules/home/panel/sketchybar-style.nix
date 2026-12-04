@@ -28,10 +28,12 @@ let
   # The Dynamic Island's band on the built-in display, in points from the
   # screen's top edge. Apple publishes no Mac island metrics; these are
   # measured from a screenshot of the PROLED MacBook Pro under macOS 27,
-  # whose NSScreen reports a 40 pt top safe area and a 59 pt-wide island.
+  # whose NSScreen reports a 59 pt-wide island and a top safe area that
+  # macOS keeps out of the visible frame even with the menu bar hidden.
   island = {
     top = 8;
     height = 31;
+    safeArea = 40;
   };
 
   # The capsule every item draws by default; brackets reuse it to draw one
