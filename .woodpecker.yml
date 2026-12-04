@@ -26,8 +26,7 @@ variables:
       from_secret: ci_cache_secret_key
     NIX_CACHE_SIGNING_KEY:
       from_secret: nix_cache_signing_key
-  # GitHub App credentials, the build cache and Rex's token, which the update
-  # lane needs.
+  # GitHub App credentials and the build cache, which the update lane needs.
   - &github_app
     <<: *ci_cache
     GITHUB_APP_ID:
@@ -36,14 +35,6 @@ variables:
       from_secret: github_app_installation_id
     GITHUB_APP_PRIVATE_KEY:
       from_secret: github_app_private_key
-    REX_PACKAGE_TOKEN:
-      from_secret: rex_package_token
-  # pkgs.superlogical.com serves the rex input only with Rex's testing token.
-  - &rex_netrc |
-    netrc=$(mktemp)
-    printf 'machine pkgs.superlogical.com login rex password %s\n' "$REX_PACKAGE_TOKEN" >"$netrc"
-    export NIX_CONFIG="$NIX_CONFIG
-    netrc-file = $netrc"
 # No pull-request pipelines: this repository takes no pull requests, and the
 # organization gives them the CI cache's signing key, which every host trusts.
 when:
@@ -80,7 +71,6 @@ steps:
     backend_options: *k8s_heavy
     environment: *github_app
     commands:
-      - *rex_netrc
       - bash ci/update.sh
   # Pin the t3code-fork input to a commit whexy/t3code's CI built and pushed
   # to whexy-t3code.cachix.org. That CI starts this lane through Woodpecker's
@@ -97,7 +87,6 @@ steps:
     backend_options: *k8s_heavy
     environment: *github_app
     commands:
-      - *rex_netrc
       - bash ci/pin-t3code-fork.sh
   # Build every check and evaluate every configuration, in two Pods at once,
   # each with its own memory limit (ci/check.sh).
@@ -109,10 +98,7 @@ steps:
     depends_on: []
     environment: &check_environment
       <<: *ci_cache
-      REX_PACKAGE_TOKEN:
-        from_secret: rex_package_token
     commands:
-      - *rex_netrc
       - bash ci/check.sh checks darwin home
   check-nixos:
     image: ghcr.io/whexy/nix-ci:0.1.0-alpha.2
@@ -122,7 +108,6 @@ steps:
     depends_on: []
     environment: *check_environment
     commands:
-      - *rex_netrc
       - bash ci/check.sh nixos
   # Build docs (astro) only when docs/ changes on master
   build-docs:

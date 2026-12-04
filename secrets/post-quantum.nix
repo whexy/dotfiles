@@ -8,6 +8,5 @@
   "beszel-token.age"
   "cloudflare-api-token.age"
   "github-runner-t3code.age"
-  "rex-package-netrc.age"
   "woodpecker-token.age"
 ]

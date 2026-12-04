@@ -727,15 +727,9 @@ server turns on by default.
 
 ### The rex input
 
-Both servers come from the `rex` flake input. pkgs.superlogical.com served it
-only with Rex's testing token, and now serves it without one. Every NixOS
-evaluation imports Rex's module, and every system host still decrypts the token
-into Nix's netrc (`dotfiles.nix.rexNetrc`, on the `base` cap); homes with
-`terminal.rex.server` fetch the input without it.
-
-In CI, the update lane and the check on master read the token from the
-Woodpecker secret `rex_package_token`. A new token goes into both
-`rex-package-netrc.age` and that secret.
+Both servers come from the `rex` flake input, Rex's preview channel at
+pkgs.superlogical.com, which serves it without credentials. Every NixOS
+evaluation imports Rex's module.
 
 ## WSL on the tailnet
 

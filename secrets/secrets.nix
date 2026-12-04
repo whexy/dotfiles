@@ -86,7 +86,6 @@ in
   # Registration token of sheridan's t3code TestFlight runner
   # (dotfiles.services.t3codeRunner).
   "github-runner-t3code.age".publicKeys = toPq { inherit (hosts) sheridan; };
-  "rex-package-netrc.age".publicKeys = toPq hosts;
 
   # Bearer token of the auto-upgrade failure webhook, for every
   # dotfiles-upgraded daemon: the system hosts' and those of the standalone

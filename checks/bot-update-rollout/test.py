@@ -209,7 +209,6 @@ def fixture(directory):
         CI_PIPELINE_FILES='["flake.lock"]',
         NIX_CACHE_SIGNING_KEY="fixture",
         NIX_CONFIG="",
-        REX_PACKAGE_TOKEN="fixture",
         CACHE_HIT="1",
         CHECK_PASS="0",
         FLAKE_CHANGES="1",

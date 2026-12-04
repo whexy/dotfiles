@@ -124,9 +124,8 @@
       inputs.treefmt-nix.follows = "treefmt-nix";
     };
 
-    # Rex's prebuilt server and its NixOS module. The channel has no stable
-    # release yet, and until one exists pkgs.superlogical.com serves the flake
-    # only with the testing token (dotfiles.nix.rexNetrc).
+    # Rex's prebuilt server and its NixOS module, from the preview channel,
+    # which has no stable release yet.
     rex = {
       url = "https://pkgs.superlogical.com/rex/nix/preview.tar.gz";
       inputs.nixpkgs.follows = "nixpkgs";
