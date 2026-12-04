@@ -29,7 +29,7 @@
     };
     simpleStudio.enable = lib.mkEnableOption "SimpleStudio's App Store Connect key and distribution identity, which simple-pipe's TestFlight script signs and uploads with";
     celld.enable = lib.mkEnableOption "celld, the CLI for the cluster's celld fleets, and its agent skill";
-    clustersWorkKey.enable = lib.mkEnableOption "the clusters-work agenix key, which that repository's dev shell decrypts its secrets with";
+    clustersWorkKey.enable = lib.mkEnableOption "the clusters-work agenix keys, which that repository's dev shell decrypts its secrets with";
     woodpecker = {
       enable = lib.mkEnableOption "woodpecker-cli preconfigured against my CI server";
       server = lib.mkOption {

@@ -24,6 +24,7 @@
   "cloudflared-t3-sheridan.age"
   "cloudflared-t3-venus.age"
   "cloudflared-t3-zoozve.age"
+  "clusters-work-devkey-pq.age"
   "github-runner-t3code.age"
   "kube-clusters-work.age"
   "magpie-api-key.age"
