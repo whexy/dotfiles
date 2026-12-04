@@ -60,6 +60,7 @@ let
   offline = [
     "ellison"
     "golf"
+    "root@proxmox"
     "seeley"
     "whexy@ellison"
     "whexy@golf"
@@ -90,7 +91,7 @@ in
   # Bearer token of the auto-upgrade failure webhook, for every
   # dotfiles-upgraded daemon: the system hosts' and those of the standalone
   # homes that run their own.
-  "upgrade-webhook-token.age".publicKeys = to (
+  "upgrade-webhook-token.age".publicKeys = toPq (
     hosts
     // {
       inherit (homes)
@@ -102,21 +103,21 @@ in
     }
   );
 
-  "ai-proxy-api-key.age".publicKeys = to homes;
-  "cf-access-dotfiles-id.age".publicKeys = to homes;
-  "cf-access-dotfiles-secret.age".publicKeys = to homes;
+  "ai-proxy-api-key.age".publicKeys = toPq homes;
+  "cf-access-dotfiles-id.age".publicKeys = toPq homes;
+  "cf-access-dotfiles-secret.age".publicKeys = toPq homes;
   # Not the shared servers mars and venus either.
-  "kube-clusters-work.age".publicKeys = to (
+  "kube-clusters-work.age".publicKeys = toPq (
     removeAttrs homes [
       "wenxuan@mars"
       "wenxuan@venus"
     ]
   );
-  "magpie-api-key.age".publicKeys = to homes;
-  "openai-api-key.age".publicKeys = to homes;
-  "t3-push-host-token.age".publicKeys = to homes;
+  "magpie-api-key.age".publicKeys = toPq homes;
+  "openai-api-key.age".publicKeys = toPq homes;
+  "t3-push-host-token.age".publicKeys = toPq homes;
   # Bearer token for wetype-asr (clusters-work), for the transcribe CLI.
-  "wetype-asr-transcribe-token.age".publicKeys = to homes;
+  "wetype-asr-transcribe-token.age".publicKeys = toPq homes;
   # Homes that run a public tunnel.
   "cloudflared-cert.age".publicKeys = to homes;
   "woodpecker-token.age".publicKeys = toPq (removeAttrs devUsers [ "whexy@sheridan" ]);
