@@ -13,7 +13,8 @@ let
   };
 
   dependencies = with python3.pkgs; [
-    mcp
+    # mcp 2 drops the raw request handlers the server registers; pinned until it is ported.
+    mcp_1
     pyjwt
     cryptography
     starlette
