@@ -66,12 +66,19 @@ in
     };
 
     # agenix decrypts from a systemd user service or launchd agent that may
-    # run after activation, so read the encrypted credentials directly. The
-    # store persists, so this only rewrites it when the credentials change.
-    home.activation.provisionAtuin = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
-      run ${pkgs.python3}/bin/python3 ${./atuin-provision.py} "''${XDG_DATA_HOME:-$HOME/.local/share}/atuin" \
-        ${lib.getExe decrypt} ${lib.getExe atuin} ${../../../secrets/atuin-key.age} ${../../../secrets/atuin-session.age} \
-        || warnEcho "Atuin sync credentials were not provisioned"
-    '';
+    # run after activation, so read the encrypted credentials directly, with
+    # the post-quantum identity that agenixGenerateKey makes on a fresh home.
+    # The store persists, so this only rewrites it when the credentials change.
+    home.activation.provisionAtuin =
+      lib.hm.dag.entryAfter
+        [
+          "linkGeneration"
+          "agenixGenerateKey"
+        ]
+        ''
+          run ${pkgs.python3}/bin/python3 ${./atuin-provision.py} "''${XDG_DATA_HOME:-$HOME/.local/share}/atuin" \
+            ${lib.getExe decrypt} ${lib.getExe atuin} ${../../../secrets/atuin-key.age} ${../../../secrets/atuin-session.age} \
+            || warnEcho "Atuin sync credentials were not provisioned"
+        '';
   };
 }

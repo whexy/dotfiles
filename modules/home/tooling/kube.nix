@@ -91,8 +91,9 @@ in
       packages = [ pkgs.kubectx ];
 
       # agenix decrypts from a systemd user service or launchd agent that may
-      # run after activation, so the secrets are read directly.
-      activation.kubeConfig = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+      # run after activation, so the secrets are read directly, with the
+      # post-quantum identity that agenixGenerateKey makes on a fresh home.
+      activation.kubeConfig = lib.hm.dag.entryAfter [ "writeBoundary" "agenixGenerateKey" ] ''
         run ${lib.getExe writeConfig} ${lib.escapeShellArg "${config.home.homeDirectory}/.kube/config"} \
           || warnEcho "~/.kube/config was not updated"
       '';

@@ -122,7 +122,7 @@ in
   "woodpecker-token.age".publicKeys = toPq (removeAttrs devUsers [ "whexy@sheridan" ]);
   # A Tailscale OAuth client secret that mints tag:tailnet-relay keys, for
   # the homes that run dotfiles.tailnetRelay.
-  "tailnet-relay-oauth.age".publicKeys = to {
+  "tailnet-relay-oauth.age".publicKeys = toPq {
     inherit (homes) "wenxuan@mars" "wenxuan@venus" "root@b3srv0";
   };
   # Homes that enable tooling.appStoreConnect: the dev and dev-lite homes.
@@ -136,6 +136,6 @@ in
   # Homes that enable tooling.aws: the dev and dev-lite homes.
   "aws-credentials.age".publicKeys = toPq devUsers;
   # The Atuin module decrypts these during activation, not via age.secrets.
-  "atuin-key.age".publicKeys = to users;
-  "atuin-session.age".publicKeys = to users;
+  "atuin-key.age".publicKeys = toPq users;
+  "atuin-session.age".publicKeys = toPq users;
 }

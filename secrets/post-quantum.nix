@@ -4,9 +4,12 @@
 # file joins this list when it switches and never leaves it.
 [
   "app-store-connect-api-key.age"
+  "atuin-key.age"
+  "atuin-session.age"
   "aws-credentials.age"
   "beszel-token.age"
   "cloudflare-api-token.age"
   "github-runner-t3code.age"
+  "tailnet-relay-oauth.age"
   "woodpecker-token.age"
 ]
