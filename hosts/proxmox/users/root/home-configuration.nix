@@ -18,6 +18,9 @@
       server = {
         enable = true;
         tailnet.enable = true;
+        # proxmox has neither a tunnel nor a post-quantum key; both come
+        # when it returns (AGENTS.md#public-tunnels).
+        tunnel.enable = false;
       };
       pair.enable = true;
     };

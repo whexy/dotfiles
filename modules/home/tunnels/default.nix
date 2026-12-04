@@ -1,8 +1,6 @@
 # Publishes loopback HTTP services on the public internet, each through a
-# Cloudflare tunnel of its own, run as a user service.
-#
-# Every host shares one `cloudflared tunnel login` cert, so a new host creates
-# its own tunnel and DNS record here instead of being set up by hand.
+# Cloudflare tunnel of its own, run as a user service with only that tunnel's
+# token. clusters-work's Terraform owns the tunnels and their DNS records.
 args@{
   config,
   lib,
@@ -13,56 +11,11 @@ args@{
 let
   cfg = config.dotfiles.tunnels;
 
-  # A tunnel's state lives under its service's name, so renaming a service
-  # makes it recover its tunnel's credentials again.
-  credentials = name: "${config.xdg.stateHome}/${name}/credentials.json";
+  publish = import ./publish.nix { inherit lib pkgs; };
 
-  publish =
-    name: service:
-    let
-      tunnelConfig = (pkgs.formats.yaml { }).generate "${name}.yml" {
-        inherit (service) tunnel;
-        credentials-file = credentials name;
-        ingress = [
-          (
-            {
-              inherit (service) hostname;
-              service = "http://127.0.0.1:${toString service.port}";
-            }
-            // lib.optionalAttrs (service.path != null) { inherit (service) path; }
-          )
-          { service = "http_status:404"; }
-        ];
-      };
-    in
-    pkgs.writeShellApplication {
-      inherit name;
-      runtimeInputs = [
-        pkgs.cloudflared
-        pkgs.coreutils
-      ];
-      text = ''
-        # agenix may decrypt after this starts; failing lets the service retry.
-        cert="${config.age.secrets.cloudflared-cert.path}"
-        if [ ! -s "$cert" ]; then
-          echo "${name}: secret is not ready: $cert" >&2
-          exit 1
-        fi
-        export TUNNEL_ORIGIN_CERT="$cert"
-
-        credentials=${lib.escapeShellArg (credentials name)}
-        if [ ! -s "$credentials" ]; then
-          mkdir -p ${lib.escapeShellArg (dirOf (credentials name))}
-          # The tunnel outlives this file, e.g. after a reinstall, and its name
-          # stays taken, so recover its credentials before creating one.
-          cloudflared tunnel token --cred-file "$credentials" ${service.tunnel} ||
-            cloudflared tunnel create --cred-file "$credentials" ${service.tunnel}
-        fi
-
-        cloudflared tunnel route dns --overwrite-dns ${service.tunnel} ${service.hostname}
-        exec cloudflared tunnel --no-autoupdate --config ${tunnelConfig} run
-      '';
-    };
+  # Only the home that runs a tunnel decrypts its token.
+  tokenSecret = service: "cloudflared-${service.tunnel}";
+  tokenFile = service: ../../../secrets + "/${tokenSecret service}.age";
 
   userService = flake.lib.userService {
     inherit lib;
@@ -131,9 +84,9 @@ in
 
   config = lib.mkIf (cfg.services != { }) (
     {
-      # `cloudflared tunnel login` cert for the tunnels' zone: it creates
-      # tunnels and edits any DNS record in that zone.
-      age.secrets.cloudflared-cert.file = ../../../secrets/cloudflared-cert.age;
+      age.secrets = lib.mapAttrs' (
+        _: service: lib.nameValuePair (tokenSecret service) { file = tokenFile service; }
+      ) cfg.services;
 
       dotfiles.linger.enable = lib.mkDefault true;
 
@@ -142,12 +95,21 @@ in
           assertion = cfg.hostName != null;
           message = "dotfiles.tunnels.services requires dotfiles.tunnels.hostName, which standalone homes set themselves.";
         }
-      ];
+      ]
+      ++ lib.mapAttrsToList (name: service: {
+        assertion = builtins.pathExists (tokenFile service);
+        message = "${name}: no token for tunnel ${service.tunnel}: secrets/${tokenSecret service}.age does not exist (AGENTS.md#public-tunnels).";
+      }) cfg.services;
     }
     // userService.units (
       lib.mapAttrs (name: service: {
         description = "Cloudflare tunnel publishing ${service.description} at ${service.hostname}";
-        argv = [ (lib.getExe (publish name service)) ];
+        argv = [
+          (lib.getExe (publish {
+            inherit name service;
+            tokenFile = config.age.secrets.${tokenSecret service}.path;
+          }))
+        ];
         wants = [ "agenix.service" ];
       }) cfg.services
     )

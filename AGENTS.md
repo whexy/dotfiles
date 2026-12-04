@@ -512,7 +512,7 @@ and no Tailscale (b3srv0, mars, venus) publish it through the relay instead
 (`server.relay.enable`), at `https://<host>-relay.at-basking.ts.net:35338`,
 and give the server that URL as `T3CODE_TAILNET_URL`, which it reports to
 clients as its tailnet route. Every server is published on the public
-internet by its own tunnel (below).
+internet by its own tunnel (below), once its home has the tunnel's token.
 
 Standalone homes have no `osConfig`, so a standalone host that runs the
 server enables it, its tailnet route, and `dotfiles.tunnels.hostName` itself
@@ -1018,13 +1018,35 @@ name, and runs each as a user service to that port, so traffic never passes
 through the cluster. The host is `dotfiles.tunnels.hostName`, which a
 standalone home sets itself.
 
-No host is set up by hand. Every host decrypts the same `cloudflared-cert`
-secret, the cert from one `cloudflared tunnel login` for the zone. On start a
-tunnel service creates its tunnel (or recovers its credentials into
-`~/.local/state/<service name>/` when the tunnel already exists), points the
-DNS name at it, and runs it. The cert can create tunnels and edit every DNS
-record in the zone, so only homes that run a tunnel can decrypt it (see
-[Secrets](#secrets)).
+No host holds a Cloudflare account credential. clusters-work's Terraform
+owns every tunnel and its DNS record (`terraform/cloudflare/host-tunnels.tf`;
+`docs/cloudflare.md#host-tunnels` there). A tunnel service runs
+`cloudflared tunnel run` with only that tunnel's token, from
+`secrets/cloudflared-<tunnel>.age`, which only its home and the editors
+decrypt; the token runs that one tunnel and can change nothing in the
+account. The ingress, the loopback port and path, is in the cloudflared
+config the module writes, and Cloudflare holds none.
+
+To publish a new tunnel:
+
+1. In clusters-work, add the tunnel and its public name to
+   `terraform/cloudflare/host-tunnels.json`, then plan and apply.
+2. Here, add `"cloudflared-<tunnel>.age".publicKeys = tunnel "<user>@<host>";`
+   to `secrets/secrets.nix` and the file to `secrets/post-quantum.nix`.
+3. From `secrets/`, write the token from Terraform's output, with `TMPDIR`
+   on the user tmpfs so no plaintext reaches disk:
+
+   ```sh
+   tunnel=t3-newhost
+   (cd <clusters-work> && just cf-tf output -json host_tunnel_tokens) |
+     jq -j --arg t "$tunnel" '.[$t]' |
+     TMPDIR="$XDG_RUNTIME_DIR" agenix -e "cloudflared-$tunnel.age"
+   ```
+
+A home without its token file fails evaluation, naming the file. ellison,
+golf, seeley and wsl have no post-quantum key yet, and proxmox has neither a
+key nor a tunnel, so each sets `dotfiles.t3code.server.tunnel.enable = false`
+until it has both.
 
 ## Tailnet relay
 

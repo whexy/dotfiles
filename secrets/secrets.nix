@@ -75,6 +75,9 @@ let
     );
 
   homes = users // roots;
+  # The token of each public tunnel (modules/home/tunnels), for the home that
+  # runs it. clusters-work's Terraform outputs the tokens.
+  tunnel = home: toPq { ${home} = homes.${home}; };
   # The shared servers mars and venus, where other admins have root, hold
   # none of these account credentials.
   devUsers = removeAttrs users [
@@ -118,14 +121,24 @@ in
   "t3-push-host-token.age".publicKeys = toPq homes;
   # Bearer token for wetype-asr (clusters-work), for the transcribe CLI.
   "wetype-asr-transcribe-token.age".publicKeys = toPq homes;
-  # Homes that run a public tunnel.
-  "cloudflared-cert.age".publicKeys = to homes;
   "woodpecker-token.age".publicKeys = toPq (removeAttrs devUsers [ "whexy@sheridan" ]);
   # A Tailscale OAuth client secret that mints tag:tailnet-relay keys, for
   # the homes that run dotfiles.tailnetRelay.
   "tailnet-relay-oauth.age".publicKeys = toPq {
     inherit (homes) "wenxuan@mars" "wenxuan@venus" "root@b3srv0";
   };
+  # The offline homes have no tunnel token until each has a post-quantum key.
+  "cloudflared-spark-sheridan.age".publicKeys = tunnel "whexy@sheridan";
+  "cloudflared-t3-b3srv0.age".publicKeys = tunnel "root@b3srv0";
+  "cloudflared-t3-chicago.age".publicKeys = tunnel "whexy@chicago";
+  "cloudflared-t3-deimos.age".publicKeys = tunnel "whexy@deimos";
+  "cloudflared-t3-mars.age".publicKeys = tunnel "wenxuan@mars";
+  "cloudflared-t3-mudd.age".publicKeys = tunnel "whexy@mudd";
+  "cloudflared-t3-neith.age".publicKeys = tunnel "whexy@neith";
+  "cloudflared-t3-phobos.age".publicKeys = tunnel "whexy@phobos";
+  "cloudflared-t3-sheridan.age".publicKeys = tunnel "whexy@sheridan";
+  "cloudflared-t3-venus.age".publicKeys = tunnel "wenxuan@venus";
+  "cloudflared-t3-zoozve.age".publicKeys = tunnel "whexy@zoozve";
   # Homes that enable tooling.appStoreConnect: the dev and dev-lite homes.
   "app-store-connect-api-key.age".publicKeys = toPq devUsers;
   # Homes that enable tooling.cloudflare.apiToken: the dev and dev-lite homes.
