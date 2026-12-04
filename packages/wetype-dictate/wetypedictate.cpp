@@ -10,7 +10,8 @@
 // input method does not.
 //
 // The microphone and the network live in a helper process
-// (wetype_dictate.py), so nothing here blocks fcitx5's event loop.
+// (wetype_dictate.py), so nothing here blocks fcitx5's event loop. The
+// addon's settings reach it as arguments, read again for each dictation.
 
 #include <fcntl.h>
 #include <signal.h>
@@ -24,12 +25,19 @@
 #include <string>
 #include <vector>
 
+#include <fcitx-config/configuration.h>
+#include <fcitx-config/enum.h>
+#include <fcitx-config/iniparser.h>
+#include <fcitx-config/option.h>
+#include <fcitx-config/rawconfig.h>
 #include <fcitx-utils/capabilityflags.h>
 #include <fcitx-utils/event.h>
 #include <fcitx-utils/eventloopinterface.h>
 #include <fcitx-utils/handlertable.h>
 #include <fcitx-utils/key.h>
 #include <fcitx-utils/log.h>
+#include <fcitx-utils/standardpaths.h>
+#include <fcitx-utils/stringutils.h>
 #include <fcitx-utils/textformatflags.h>
 #include <fcitx-utils/trackableobject.h>
 #include <fcitx/addonfactory.h>
@@ -51,6 +59,56 @@ FCITX_DEFINE_LOG_CATEGORY(dictateLog, "wetypedictate");
 
 constexpr uint64_t kStatusLingerUsec = 3'000'000;
 constexpr uint64_t kReapRetryUsec = 200'000;
+constexpr char kConfigPath[] = "conf/wetypedictate.conf";
+
+enum class Engine { WeType, OpenAI };
+FCITX_CONFIG_ENUM_NAME(Engine, "WeType", "OpenAI");
+
+FCITX_CONFIGURATION(
+    DictateConfig,
+    fcitx::OptionWithAnnotation<Engine, fcitx::ToolTipAnnotation> engine{
+        this,
+        "Engine",
+        "Recognition engine",
+        Engine::WeType,
+        {},
+        {},
+        fcitx::ToolTipAnnotation(
+            "OpenAI runs gpt-live-transcribe, which the service pays for "
+            "per minute of audio.")};
+    fcitx::OptionWithAnnotation<bool, fcitx::ToolTipAnnotation> polish{
+        this,
+        "Polish",
+        "Polish the transcript",
+        true,
+        {},
+        {},
+        fcitx::ToolTipAnnotation(
+            "An LLM adds punctuation, removes fillers, applies spoken "
+            "corrections and lays out spoken lists. It adds a few seconds "
+            "after you stop.")};
+    fcitx::OptionWithAnnotation<std::string, fcitx::ToolTipAnnotation>
+        polishModel{this,
+                    "PolishModel",
+                    "Polish model",
+                    "",
+                    {},
+                    {},
+                    fcitx::ToolTipAnnotation(
+                        "A model on the cluster's LLM gateway, such as "
+                        "claude-sonnet-5-5. Empty uses the service's "
+                        "default.")};
+    fcitx::OptionWithAnnotation<std::vector<std::string>,
+                                fcitx::ToolTipAnnotation>
+        glossary{this,
+                 "Glossary",
+                 "Glossary",
+                 {},
+                 {},
+                 {},
+                 fcitx::ToolTipAnnotation(
+                     "Terms whose spelling polish keeps. The OpenAI engine "
+                     "also uses them to recognise speech.")};);
 
 std::string unescape(const std::string &in) {
     std::string out;
@@ -69,6 +127,7 @@ std::string unescape(const std::string &in) {
 class WetypeDictate : public fcitx::AddonInstance {
 public:
     explicit WetypeDictate(fcitx::Instance *instance) : instance_(instance) {
+        reloadConfig();
         watchers_.emplace_back(instance_->watchEvent(
             fcitx::EventType::InputContextKeyEvent,
             fcitx::EventWatcherPhase::PreInputMethod,
@@ -82,6 +141,19 @@ public:
             kill(pid_, SIGTERM);
         }
         closeHelper();
+    }
+
+    void reloadConfig() override {
+        fcitx::readAsIni(config_, fcitx::StandardPathsType::PkgConfig,
+                         kConfigPath);
+    }
+
+    const fcitx::Configuration *getConfig() const override { return &config_; }
+
+    void setConfig(const fcitx::RawConfig &raw) override {
+        config_.load(raw, true);
+        fcitx::safeSaveAsIni(config_, fcitx::StandardPathsType::PkgConfig,
+                             kConfigPath);
     }
 
 private:
@@ -133,15 +205,19 @@ private:
         posix_spawn_file_actions_init(&actions);
         posix_spawn_file_actions_adddup2(&actions, in[0], STDIN_FILENO);
         posix_spawn_file_actions_adddup2(&actions, out[1], STDOUT_FILENO);
-        char helper[] = WETYPE_DICTATE_HELPER;
-        char *argv[] = {helper, nullptr};
+        auto args = helperArgs();
+        std::vector<char *> argv;
+        for (auto &arg : args) {
+            argv.push_back(arg.data());
+        }
+        argv.push_back(nullptr);
         const int err =
-            posix_spawn(&pid_, helper, &actions, nullptr, argv, environ);
+            posix_spawn(&pid_, argv[0], &actions, nullptr, argv.data(), environ);
         posix_spawn_file_actions_destroy(&actions);
         close(in[0]);
         close(out[1]);
         if (err != 0) {
-            DICTATE_WARN() << "cannot start " << helper << ": " << err;
+            DICTATE_WARN() << "cannot start " << argv[0] << ": " << err;
             pid_ = -1;
             close(in[1]);
             close(out[0]);
@@ -166,6 +242,28 @@ private:
         status_.clear();
         lingerTimer_.reset();
         render();
+    }
+
+    std::vector<std::string> helperArgs() const {
+        std::vector<std::string> args{
+            WETYPE_DICTATE_HELPER, "--engine",
+            *config_.engine == Engine::OpenAI ? "openai" : "wetype",
+            *config_.polish ? "--polish" : "--no-polish"};
+        if (auto model = fcitx::stringutils::trim(*config_.polishModel);
+            !model.empty()) {
+            args.insert(args.end(), {"--polish-model", model});
+        }
+        std::vector<std::string> terms;
+        for (const auto &term : *config_.glossary) {
+            if (auto trimmed = fcitx::stringutils::trim(term); !trimmed.empty()) {
+                terms.push_back(std::move(trimmed));
+            }
+        }
+        if (!terms.empty()) {
+            args.insert(args.end(),
+                        {"--glossary", fcitx::stringutils::join(terms, "\n")});
+        }
+        return args;
     }
 
     void cancel() {
@@ -337,6 +435,7 @@ private:
     }
 
     fcitx::Instance *instance_;
+    DictateConfig config_;
     std::vector<std::unique_ptr<fcitx::HandlerTableEntry<fcitx::EventHandler>>>
         watchers_;
     std::unique_ptr<fcitx::EventSourceIO> io_;

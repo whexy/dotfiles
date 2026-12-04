@@ -9,6 +9,7 @@
 #include <vector>
 
 #include <testfrontend_public.h>
+#include <fcitx-config/rawconfig.h>
 #include <fcitx-utils/event.h>
 #include <fcitx-utils/eventloopinterface.h>
 #include <fcitx-utils/key.h>
@@ -87,7 +88,10 @@ int main() {
             ic = instance.inputContextManager().findByUUID(uuid);
             // Every commit this test expects, in order.
             for (const char *text :
-                 {"One, two.\nThree \\o/", "one two", "one two"}) {
+                 {"One, two.\nThree \\o/", "one two", "one two",
+                  "--engine|wetype|--polish|",
+                  "--engine|openai|--no-polish|--polish-model|"
+                  "claude-sonnet-5-5|--glossary|whexy~T3 Code|"}) {
                 frontend->call<ITestFrontend::pushCommitExpectation>(text);
             }
             // Other keys start nothing.
@@ -129,6 +133,27 @@ int main() {
                 << ic->inputPanel().auxUp().toString();
             // So does a helper that dies.
             setenv("FAKE_MODE", "crash", 1);
+            tap();
+        },
+        [&] { tap(); },
+        [&] {
+            FCITX_ASSERT(preedit(ic).empty()) << preedit(ic);
+            // The helper gets the default settings.
+            setenv("FAKE_MODE", "args", 1);
+            tap();
+        },
+        [&] { tap(); },
+        [&] {
+            // A changed setting reaches the next dictation; blank glossary
+            // terms and the model's spaces are dropped.
+            RawConfig raw;
+            raw.setValueByPath("Engine", "OpenAI");
+            raw.setValueByPath("Polish", "False");
+            raw.setValueByPath("PolishModel", " claude-sonnet-5-5 ");
+            raw.setValueByPath("Glossary/0", "whexy");
+            raw.setValueByPath("Glossary/1", " ");
+            raw.setValueByPath("Glossary/2", "T3 Code");
+            instance.addonManager().addon("wetypedictate")->setConfig(raw);
             tap();
         },
         [&] { tap(); },

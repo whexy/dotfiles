@@ -953,6 +953,14 @@ niri handles those shortcuts before the input method sees them, so only
 kanata can tell a tap from one. The addon's test drives it through fcitx5's
 test frontend with a fake helper.
 
+The addon's settings are under Fcitx 5 Configuration → Addons → WeType
+Dictation: the streaming engine (WeType, or OpenAI's `gpt-live-transcribe`,
+which the service pays for), polish and its model, and a glossary of terms
+whose spelling to keep. fcitx5 saves them in
+`~/.config/fcitx5/conf/wetypedictate.conf`, which Home Manager leaves alone.
+Each dictation passes them to the helper, and the batch fallback keeps all
+but the engine.
+
 ## Public tunnels
 
 Each service a host publishes on the public internet gets its own Cloudflare

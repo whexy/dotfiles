@@ -14,8 +14,14 @@ in the text escaped as `\\` and `\n`:
 When the stream fails, recording goes on until stdin closes and the whole
 recording is sent to the batch API instead, so nothing said is lost to a
 dropped connection.
+
+The arguments carry the addon's settings: the streaming engine, polish and
+its model, and the glossary. The batch API runs on WeType alone, so a
+fallback keeps everything but the engine. Each one left out takes the
+service's default.
 """
 
+import argparse
 import base64
 import contextlib
 import http.client
@@ -102,23 +108,37 @@ class Recording:
         return buf.getvalue()
 
 
-def stream(rec, seen):
-    """The polished transcript over the realtime endpoint. The raw text
-    recognised so far is kept in seen["raw"] for a failure to report."""
+def parse_args(argv):
+    parser = argparse.ArgumentParser(prog="wetype-dictate")
+    parser.add_argument("--engine", choices=["wetype", "openai"])
+    parser.add_argument("--polish", action=argparse.BooleanOptionalAction)
+    parser.add_argument("--polish-model")
+    parser.add_argument("--glossary", help="terms whose spelling polish keeps, one per line")
+    return parser.parse_args(argv)
+
+
+def stream(rec, seen, opts):
+    """The transcript over the realtime endpoint. The raw text recognised so
+    far is kept in seen["raw"] for a failure to report."""
     url = BASE_URL.replace("https://", "wss://", 1).replace("http://", "ws://", 1)
-    with connect(f"{url}/v1/realtime?intent=transcription", open_timeout=10, close_timeout=2) as ws:
-        ws.send(
-            json.dumps(
-                {
-                    "type": "transcription_session.update",
-                    "session": {
-                        "input_audio_format": "pcm16",
-                        "input_audio_sample_rate": RATE,
-                        "include_partials": True,
-                    },
-                }
-            )
-        )
+    query = {"intent": "transcription"}
+    if opts.engine:
+        query["engine"] = opts.engine
+    session = {
+        "input_audio_format": "pcm16",
+        "input_audio_sample_rate": RATE,
+        "include_partials": True,
+    }
+    if opts.polish is not None:
+        session["polish"] = opts.polish
+    if opts.polish_model:
+        session["polish_model"] = opts.polish_model
+    if opts.glossary:
+        session["prompt"] = opts.glossary
+    with connect(
+        f"{url}/v1/realtime?{urllib.parse.urlencode(query)}", open_timeout=10, close_timeout=2
+    ) as ws:
+        ws.send(json.dumps({"type": "transcription_session.update", "session": session}))
 
         def send():
             with contextlib.suppress(Exception):
@@ -132,7 +152,7 @@ def stream(rec, seen):
                         )
                     )
                 ws.send(json.dumps({"type": "input_audio_buffer.commit"}))
-                emit("status", "Polishing…")
+                emit("status", "Finishing…" if opts.polish is False else "Polishing…")
 
         threading.Thread(target=send, daemon=True).start()
         for message in ws:
@@ -149,12 +169,21 @@ def stream(rec, seen):
     raise RuntimeError("stream closed before the transcript")
 
 
-def batch(rec):
+def batch(rec, opts):
+    fields = {"model": "whisper-1"}
+    if opts.polish is not None:
+        fields["polish"] = "1" if opts.polish else "0"
+    if opts.polish_model:
+        fields["polish_model"] = opts.polish_model
+    if opts.glossary:
+        fields["prompt"] = opts.glossary
     body = bytearray()
     boundary = f"dictate-{uuid.uuid4().hex}"
+    for name, value in fields.items():
+        body += (
+            f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n{value}\r\n'
+        ).encode()
     body += (
-        f"--{boundary}\r\n"
-        'Content-Disposition: form-data; name="model"\r\n\r\nwhisper-1\r\n'
         f"--{boundary}\r\n"
         'Content-Disposition: form-data; name="file"; filename="dictation.wav"\r\n'
         "Content-Type: audio/wav\r\n\r\n"
@@ -181,6 +210,7 @@ def batch(rec):
 
 
 def main():
+    opts = parse_args(sys.argv[1:])
     rec = Recording()
 
     def wait_stdin():
@@ -194,7 +224,7 @@ def main():
     emit("status", "Listening…")
     seen = {"raw": ""}
     try:
-        emit("final", stream(rec, seen))
+        emit("final", stream(rec, seen, opts))
         return 0
     except Exception as err:
         print(f"wetype-dictate: stream failed: {err}", file=sys.stderr)
@@ -207,7 +237,7 @@ def main():
         return 1
     emit("status", "Transcribing…")
     try:
-        emit("final", batch(rec))
+        emit("final", batch(rec, opts))
         return 0
     except Exception as err:
         print(f"wetype-dictate: batch failed: {err}", file=sys.stderr)
