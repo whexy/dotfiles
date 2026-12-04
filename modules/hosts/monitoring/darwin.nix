@@ -39,28 +39,43 @@ in
       # nix-darwin has no beszel module; run the agent as a root launchd daemon.
       launchd.daemons.beszel-agent = {
         script = ''
-          # Naming the encrypted file changes this plist whenever the secret
-          # changes, so activation reloads the agent onto the new token;
-          # WatchPaths does not fire when agenix swaps /run/agenix.
-          # Secret source: ${config.age.secrets.beszel-token.file}
+          token=${config.age.secrets.beszel-token.path}
 
           # PathState starts the daemon once agenix has created the secret.
           # Keep this check for an empty or concurrently replaced file.
-          if [ ! -s ${config.age.secrets.beszel-token.path} ]; then
-            echo "Secret is not ready: ${config.age.secrets.beszel-token.path}" >&2
+          if [ ! -s "$token" ]; then
+            echo "Secret is not ready: $token" >&2
             exit 1
           fi
 
           # Source TOKEN (hub universal token) decrypted by agenix.
+          loaded=$(${pkgs.coreutils}/bin/cksum < "$token")
           set -a
-          . ${config.age.secrets.beszel-token.path}
+          . "$token"
           set +a
 
-          exec ${lib.getExe' pkgs.beszel "beszel-agent"}
+          ${lib.getExe' pkgs.beszel "beszel-agent"} &
+          agent=$!
+          trap 'kill "$agent" 2>/dev/null; exit 0' TERM INT
+
+          # agenix decrypts in its own launchd daemon, which can finish after
+          # this one starts, and launchd sees no change when agenix swaps the
+          # /run/agenix link. Exit when the token changes; PathState starts
+          # the agent again on the new one.
+          while kill -0 "$agent" 2>/dev/null; do
+            ${pkgs.coreutils}/bin/sleep 30 &
+            wait $!
+            if [ "$(${pkgs.coreutils}/bin/cksum < "$token" 2>/dev/null)" != "$loaded" ]; then
+              echo "beszel-token changed; restarting the agent" >&2
+              kill "$agent"
+              wait "$agent"
+              exit 0
+            fi
+          done
+          wait "$agent"
         '';
         serviceConfig = {
           KeepAlive.PathState.${config.age.secrets.beszel-token.path} = true;
-          WatchPaths = [ config.age.secrets.beszel-token.path ];
           EnvironmentVariables = {
             KEY = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBlZA5rswnKHS8M8ZMxqTxlJ8FM0Y9Pt9jrt52kGfC3m";
             HUB_URL = "https://if.clusters.work";
