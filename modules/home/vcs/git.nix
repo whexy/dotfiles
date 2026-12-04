@@ -3,11 +3,12 @@
   config,
   pkgs,
   lib,
+  flake,
   ...
 }:
 let
   cfg = config.dotfiles.vcs;
-  signingKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPIcI4E3boeSWD5+eb9K6Zotw7dxjjvHP60tBjoM0uYn";
+  signingKey = flake.lib.sshKeys.rsa;
 in
 {
   config = lib.mkIf cfg.git.enable {
@@ -20,9 +21,11 @@ in
         GIT_CONFIG_NOSYSTEM = "1";
       };
 
+      # The Ed25519 key signed the history before the RSA key took over.
       file.".git_allowed_signers" = lib.mkIf cfg.git.signing.enable {
         text = ''
           ${cfg.git.identity.email} ${signingKey}
+          ${cfg.git.identity.email} ${flake.lib.sshKeys.ed25519Signing}
         '';
       };
     };
