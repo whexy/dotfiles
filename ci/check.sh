@@ -106,10 +106,12 @@ build_checks() {
   local system lines drv out path rest=() build=()
   local -A cached=()
   system=$(nix eval --raw --impure --expr builtins.currentSystem)
+  # NixOS VM tests, the checks with a test driver, need KVM, which step pods
+  # do not get.
   # shellcheck disable=SC2016
   lines=$(nix eval --accept-flake-config --no-eval-cache --raw ".#checks.$system" --apply 'cs: builtins.concatStringsSep "\n"
     (map (n: "${cs.${n}.drvPath} ${cs.${n}.outPath}")
-      (builtins.filter (n: builtins.match "(nixos|darwin)-.*" n == null) (builtins.attrNames cs)))')
+      (builtins.filter (n: builtins.match "(nixos|darwin)-.*" n == null && !(cs.${n} ? driver)) (builtins.attrNames cs)))')
   # Derivation paths name no flake, so the flake's substituters come along
   # explicitly; t3code-fork's output is in the fork's Cachix.
   NIX_CONFIG="${NIX_CONFIG:-}

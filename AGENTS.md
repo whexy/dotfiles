@@ -1248,6 +1248,14 @@ or the memory available (`EVAL_MEMORY`, in MiB, overrides it), and skips a
 host whose `hosts/<name>` tree is identical to one it already evaluates.
 Run `just check` to run formatters and linters checklists.
 
+CI builds no NixOS VM test, because its Pods have no KVM. Build one on a
+NixOS host after changing what it covers, such as `checks/ssh-pq` for sshd
+and the login keys:
+
+```sh
+nix build -L .#checks.x86_64-linux.ssh-pq
+```
+
 ## Dev environment
 
 A `devShell` provides the formatters and linters on `PATH` (treefmt, nixfmt,
