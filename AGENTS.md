@@ -442,6 +442,18 @@ through nix-ld, which the `dev` cap enables.
 
 To rotate, roll the token in the dashboard and repeat step 2.
 
+### Terraform's token
+
+clusters-work's Terraform (`just cf-tf`, `just cf-discover`) uses a token
+of its own, `secrets/cloudflare-terraform-token.age`, which
+`dotfiles.tooling.cloudflare.terraformToken` decrypts to
+`cloudflare-terraform-token` in the home's agenix directory. Only mudd's
+home enables it. The token can edit tunnels, Access, R2, DNS, certificates
+and API tokens; clusters-work's `docs/cloudflare.md` lists its permissions and
+how to rotate it. Cloudflare will not let a token create one that holds
+Account API Tokens, so a replacement is made in the dashboard; rolling the
+token (`cf accounts tokens roll`, signed in as itself) keeps its permissions.
+
 ## clusters-work agenix key
 
 The `dev` and `dev-lite` caps decrypt clusters-work's agenix identity,

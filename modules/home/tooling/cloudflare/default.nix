@@ -52,11 +52,20 @@ let
       cf;
 in
 {
-  config = lib.mkIf cfg.cli.enable {
-    home.packages = [ package ];
-    dotfiles.agents.skills = import ./skills.nix { inherit pkgs perSystem flake; };
-    age.secrets.cloudflare-api-token = lib.mkIf cfg.apiToken.enable {
-      file = ../../../../secrets/cloudflare-api-token.age;
-    };
-  };
+  config = lib.mkMerge [
+    (lib.mkIf cfg.cli.enable {
+      home.packages = [ package ];
+      dotfiles.agents.skills = import ./skills.nix { inherit pkgs perSystem flake; };
+      age.secrets.cloudflare-api-token = lib.mkIf cfg.apiToken.enable {
+        file = ../../../../secrets/cloudflare-api-token.age;
+      };
+    })
+    # clusters-work's scripts/cloudflare-terraform.sh reads this file from the
+    # agenix directory by name. cf's token is read-only; Terraform's can edit
+    # tunnels, Access, R2, DNS and API tokens, so it lives only where
+    # Terraform runs.
+    (lib.mkIf cfg.terraformToken.enable {
+      age.secrets.cloudflare-terraform-token.file = ../../../../secrets/cloudflare-terraform-token.age;
+    })
+  ];
 }

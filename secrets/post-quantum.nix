@@ -12,6 +12,7 @@
   "cf-access-dotfiles-id.age"
   "cf-access-dotfiles-secret.age"
   "cloudflare-api-token.age"
+  "cloudflare-terraform-token.age"
   "github-runner-t3code.age"
   "kube-clusters-work.age"
   "magpie-api-key.age"

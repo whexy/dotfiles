@@ -25,6 +25,7 @@
     cloudflare = {
       cli.enable = lib.mkEnableOption "cf, the Cloudflare CLI, and its agent skill";
       apiToken.enable = lib.mkEnableOption "my scoped Cloudflare API token for cf, read from agenix on each run";
+      terraformToken.enable = lib.mkEnableOption "the Cloudflare API token clusters-work's Terraform reads from the agenix directory";
     };
     celld.enable = lib.mkEnableOption "celld, the CLI for the cluster's celld fleets, and its agent skill";
     clustersWorkKey.enable = lib.mkEnableOption "the clusters-work agenix key, which that repository's dev shell decrypts its secrets with";

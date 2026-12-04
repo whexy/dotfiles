@@ -130,6 +130,9 @@ in
   "app-store-connect-api-key.age".publicKeys = toPq devUsers;
   # Homes that enable tooling.cloudflare.apiToken: the dev and dev-lite homes.
   "cloudflare-api-token.age".publicKeys = toPq devUsers;
+  # Homes that enable tooling.cloudflare.terraformToken: mudd, where
+  # clusters-work's Terraform runs.
+  "cloudflare-terraform-token.age".publicKeys = toPq { inherit (users) "whexy@mudd"; };
   # Homes that enable tooling.clustersWorkKey: the dev and dev-lite homes.
   # clusters-work's agenix identity (an OpenSSH ed25519 private key), its
   # only escrow.
