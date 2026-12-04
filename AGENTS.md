@@ -298,9 +298,14 @@ kinds of identity, and `age.identityPaths` tries the post-quantum one first:
   and root homes. A Home Manager user cannot read that key, so it decrypts
   with `~/.ssh/agenix_ed25519`, generated on that machine and never copied.
 
-age refuses to mix the two kinds in one file, so a file switches only once
-every one of its recipients has a post-quantum key. In the commit that
-switches it, add the file to `secrets/post-quantum.nix`.
+Each machine's post-quantum recipient is `secrets/keys/<name>.pub`, its
+`key.pub` copied from the machine, named as in `secrets.nix`'s groups
+(`mudd`, `whexy@mudd`). age refuses to mix the two kinds in one file, so a
+file switches only once every one of its recipients has a post-quantum key:
+it then takes `toPq` of its group in place of `to`. `toPq` leaves out the
+machines in `offline` and fails evaluation for any other member without a
+key. In the commit that switches a file, add it to
+`secrets/post-quantum.nix`.
 `checks/secrets-post-quantum` fails when a listed file has a classic recipient
 in `secrets.nix`, any stanza that is not post-quantum, or a stanza count other
 than its recipients', and when a file whose recipients are all post-quantum is

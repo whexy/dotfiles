@@ -50,6 +50,27 @@ let
   };
   to = group: builtins.attrValues (group // editors);
 
+  # A file switches to post-quantum recipients by taking `toPq` of the same
+  # group. keys/<name>.pub is the key.pub beside that machine's identity
+  # (/etc/agenix for a host, ~/.config/age for a home), read from the machine,
+  # so a member without one fails evaluation instead of being left out.
+  pq = name: builtins.replaceStrings [ "\n" ] [ "" ] (builtins.readFile (./keys + "/${name}.pub"));
+  # Offline when the files began to switch. Each rejoins a file once its key is
+  # in keys/ and the file is rekeyed.
+  offline = [
+    "ellison"
+    "golf"
+    "seeley"
+    "whexy@ellison"
+    "whexy@golf"
+    "whexy@seeley"
+  ];
+  toPq =
+    group:
+    map pq (
+      builtins.filter (name: !(builtins.elem name offline)) (builtins.attrNames (group // editors))
+    );
+
   homes = users // roots;
   # The shared servers mars and venus, where other admins have root, hold
   # none of these account credentials.
@@ -62,7 +83,7 @@ in
   "beszel-token.age".publicKeys = to hosts;
   # Registration token of sheridan's t3code TestFlight runner
   # (dotfiles.services.t3codeRunner).
-  "github-runner-t3code.age".publicKeys = to { inherit (hosts) sheridan; };
+  "github-runner-t3code.age".publicKeys = toPq { inherit (hosts) sheridan; };
   "rex-package-netrc.age".publicKeys = to hosts;
 
   # Bearer token of the auto-upgrade failure webhook, for every
@@ -83,13 +104,17 @@ in
   "ai-proxy-api-key.age".publicKeys = to homes;
   "cf-access-dotfiles-id.age".publicKeys = to homes;
   "cf-access-dotfiles-secret.age".publicKeys = to homes;
-  "kube-clusters-work.age".publicKeys = to homes;
+  # Not the shared servers mars and venus either.
+  "kube-clusters-work.age".publicKeys = to (
+    removeAttrs homes [
+      "wenxuan@mars"
+      "wenxuan@venus"
+    ]
+  );
   "magpie-api-key.age".publicKeys = to homes;
   "openai-api-key.age".publicKeys = to homes;
   "t3-push-host-token.age".publicKeys = to homes;
-  # Bearer tokens for wetype-asr (clusters-work): T3 Code dictation and the
-  # transcribe CLI.
-  "wetype-asr-t3-token.age".publicKeys = to homes;
+  # Bearer token for wetype-asr (clusters-work), for the transcribe CLI.
   "wetype-asr-transcribe-token.age".publicKeys = to homes;
   # Homes that run a public tunnel.
   "cloudflared-cert.age".publicKeys = to homes;

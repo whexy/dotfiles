@@ -11,12 +11,14 @@
   dotfiles = {
     autoUpgrade.enable = true;
     # Other admins have root on this shared server, so it decrypts none of the
-    # dev cap's account credentials (secrets/secrets.nix's devUsers).
+    # dev cap's account credentials (secrets/secrets.nix's devUsers) and no
+    # cluster's kubeconfig.
     tooling = {
       appStoreConnect.enable = false;
       aws.enable = false;
       cloudflare.apiToken.enable = false;
       clustersWorkKey.enable = false;
+      kube.enable = false;
       woodpecker.enable = false;
     };
     hardware.gpu.vendor = "nvidia";
