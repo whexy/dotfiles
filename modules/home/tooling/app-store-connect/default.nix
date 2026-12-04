@@ -19,7 +19,7 @@ let
 
   # The IDs authenticate nothing without the key, so they stay in plaintext.
   # They name the key in the secret; replace them when re-encrypting it.
-  keyId = "8QCF5687D8";
+  keyId = "X35TPPL7V7";
   issuerId = "ef1c3fa8-e9ae-4581-b6c8-fea147b0786a";
   keyPath = "${config.home.homeDirectory}/.appstoreconnect/private_keys/AuthKey_${keyId}.p8";
 in
