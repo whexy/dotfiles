@@ -64,6 +64,8 @@ let
     "whexy@ellison"
     "whexy@golf"
     "whexy@seeley"
+    "whexy@wsl"
+    "wsl"
   ];
   toPq =
     group:
@@ -80,11 +82,11 @@ let
   ];
 in
 {
-  "beszel-token.age".publicKeys = to hosts;
+  "beszel-token.age".publicKeys = toPq hosts;
   # Registration token of sheridan's t3code TestFlight runner
   # (dotfiles.services.t3codeRunner).
   "github-runner-t3code.age".publicKeys = toPq { inherit (hosts) sheridan; };
-  "rex-package-netrc.age".publicKeys = to hosts;
+  "rex-package-netrc.age".publicKeys = toPq hosts;
 
   # Bearer token of the auto-upgrade failure webhook, for every
   # dotfiles-upgraded daemon: the system hosts' and those of the standalone
@@ -118,22 +120,22 @@ in
   "wetype-asr-transcribe-token.age".publicKeys = to homes;
   # Homes that run a public tunnel.
   "cloudflared-cert.age".publicKeys = to homes;
-  "woodpecker-token.age".publicKeys = to (removeAttrs devUsers [ "whexy@sheridan" ]);
+  "woodpecker-token.age".publicKeys = toPq (removeAttrs devUsers [ "whexy@sheridan" ]);
   # A Tailscale OAuth client secret that mints tag:tailnet-relay keys, for
   # the homes that run dotfiles.tailnetRelay.
   "tailnet-relay-oauth.age".publicKeys = to {
     inherit (homes) "wenxuan@mars" "wenxuan@venus" "root@b3srv0";
   };
   # Homes that enable tooling.appStoreConnect: the dev and dev-lite homes.
-  "app-store-connect-api-key.age".publicKeys = to devUsers;
+  "app-store-connect-api-key.age".publicKeys = toPq devUsers;
   # Homes that enable tooling.cloudflare.apiToken: the dev and dev-lite homes.
-  "cloudflare-api-token.age".publicKeys = to devUsers;
+  "cloudflare-api-token.age".publicKeys = toPq devUsers;
   # Homes that enable tooling.clustersWorkKey: the dev and dev-lite homes.
   # clusters-work's agenix identity (an OpenSSH ed25519 private key), its
   # only escrow.
   "clusters-work-devkey.age".publicKeys = to devUsers;
   # Homes that enable tooling.aws: the dev and dev-lite homes.
-  "aws-credentials.age".publicKeys = to devUsers;
+  "aws-credentials.age".publicKeys = toPq devUsers;
   # The Atuin module decrypts these during activation, not via age.secrets.
   "atuin-key.age".publicKeys = to users;
   "atuin-session.age".publicKeys = to users;
