@@ -28,6 +28,8 @@
   "kube-clusters-work.age"
   "magpie-api-key.age"
   "openai-api-key.age"
+  "simplestudio-asc-api-key.age"
+  "simplestudio-distribution-p12.age"
   "t3-push-host-token.age"
   "tailnet-relay-oauth.age"
   "upgrade-webhook-token.age"

@@ -141,6 +141,11 @@ in
   "cloudflared-t3-zoozve.age".publicKeys = tunnel "whexy@zoozve";
   # Homes that enable tooling.appStoreConnect: the dev and dev-lite homes.
   "app-store-connect-api-key.age".publicKeys = toPq devUsers;
+  # Homes that enable tooling.simpleStudio: sheridan, where simple-pipe's
+  # TestFlight script builds. SimpleStudio's own App Store Connect key and
+  # Apple Distribution identity (a .p12).
+  "simplestudio-asc-api-key.age".publicKeys = toPq { inherit (users) "whexy@sheridan"; };
+  "simplestudio-distribution-p12.age".publicKeys = toPq { inherit (users) "whexy@sheridan"; };
   # Homes that enable tooling.cloudflare.apiToken: the dev and dev-lite homes.
   "cloudflare-api-token.age".publicKeys = toPq devUsers;
   # Homes that enable tooling.cloudflare.terraformToken: mudd, where

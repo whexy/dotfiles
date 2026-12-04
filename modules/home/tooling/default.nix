@@ -27,6 +27,7 @@
       apiToken.enable = lib.mkEnableOption "my scoped Cloudflare API token for cf, read from agenix on each run";
       terraformToken.enable = lib.mkEnableOption "the Cloudflare API token clusters-work's Terraform reads from the agenix directory";
     };
+    simpleStudio.enable = lib.mkEnableOption "SimpleStudio's App Store Connect key and distribution identity, which simple-pipe's TestFlight script signs and uploads with";
     celld.enable = lib.mkEnableOption "celld, the CLI for the cluster's celld fleets, and its agent skill";
     clustersWorkKey.enable = lib.mkEnableOption "the clusters-work agenix key, which that repository's dev shell decrypts its secrets with";
     woodpecker = {
@@ -50,6 +51,7 @@
     ./extras.nix
     ./kube.nix
     ./network.nix
+    ./simplestudio.nix
     ./woodpecker.nix
   ];
 }

@@ -4,6 +4,7 @@
 
   dotfiles = {
     wm.darwin.windowManager = "aerospace";
+    tooling.simpleStudio.enable = true;
     agenticTooling = {
       iphoneUse.enable = true;
       spark = {
