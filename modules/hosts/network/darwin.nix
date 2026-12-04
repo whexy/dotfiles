@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  perSystem,
   pkgs,
   ...
 }:
@@ -30,7 +31,10 @@ in
     (lib.mkIf cfg.tailscale.enable (
       lib.mkMerge [
         {
-          services.tailscale.enable = true;
+          services.tailscale = {
+            enable = true;
+            package = perSystem.self.tailscale;
+          };
           # nix-darwin links /etc/resolver/ts.net into /etc/static, but tailscaled
           # writes /etc/resolver through os.Root, which rejects symlinks leaving
           # the directory and so fails the whole DNS configuration. tailscaled

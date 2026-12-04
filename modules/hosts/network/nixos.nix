@@ -2,6 +2,7 @@
   config,
   inputs,
   lib,
+  perSystem,
   pkgs,
   ...
 }:
@@ -27,6 +28,7 @@ in
     (lib.mkIf (cfg.tailscale.enable && !wsl) {
       services.tailscale = {
         enable = true;
+        package = perSystem.self.tailscale;
         port = cfg.tailscale.port;
         # trustedInterfaces below covers traffic inside the tunnel, not the UDP
         # underlay tailscaled binds. Without this the nixos-fw input chain drops
