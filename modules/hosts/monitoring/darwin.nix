@@ -39,6 +39,11 @@ in
       # nix-darwin has no beszel module; run the agent as a root launchd daemon.
       launchd.daemons.beszel-agent = {
         script = ''
+          # Naming the encrypted file changes this plist whenever the secret
+          # changes, so activation reloads the agent onto the new token;
+          # WatchPaths does not fire when agenix swaps /run/agenix.
+          # Secret source: ${config.age.secrets.beszel-token.file}
+
           # PathState starts the daemon once agenix has created the secret.
           # Keep this check for an empty or concurrently replaced file.
           if [ ! -s ${config.age.secrets.beszel-token.path} ]; then
