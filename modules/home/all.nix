@@ -10,6 +10,7 @@
 {
   imports = [
     inputs.agenix.homeManagerModules.default
+    flake.lib.agenixPq.home
     inputs.nix-index-database.homeModules.default
   ]
   ++ flake.lib.importDir ./. {
@@ -17,10 +18,12 @@
     exclude = [ "caps/" ];
   };
 
-  # A user cannot read the host key, so it decrypts with a key generated on
-  # that machine for agenix alone. agenix's default, ~/.ssh/id_ed25519, may
+  # The post-quantum identity first, then the SSH key the classic files are
+  # encrypted to. A user cannot read the host key, so that one is generated
+  # on the machine for agenix alone; agenix's default, ~/.ssh/id_ed25519, may
   # be a personal login key.
   age.identityPaths = [
+    config.age.key.path
     (
       if config.home.username == "root" then
         "/etc/ssh/ssh_host_ed25519_key"

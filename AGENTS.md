@@ -286,21 +286,54 @@ two sources for one name.
 ## Secrets
 
 agenix secrets live in `secrets/`, encrypted to one key per machine;
-`secrets/secrets.nix` lists each file's recipients. System secrets
-(`age.secrets` in NixOS and nix-darwin) decrypt with the host key,
-`/etc/ssh/ssh_host_ed25519_key`. A Home Manager user cannot read that key, so
-it decrypts with `~/.ssh/agenix_ed25519`, generated on that machine and never
-copied; root homes use the host key. `modules/home/all.nix` sets this identity
-for every home.
+`secrets/secrets.nix` lists each file's recipients. The files are moving from
+classic SSH recipients to post-quantum ones, so every machine with secrets holds both
+kinds of identity, and `age.identityPaths` tries the post-quantum one first:
+
+- Post-quantum, made with `age-keygen -pq` by activation whenever it is
+  missing: `/etc/agenix/key.txt` decrypts system secrets (`age.secrets` in
+  NixOS and nix-darwin), and `~/.config/age/key.txt` a home's, root homes
+  included. Each recipient is the `key.pub` beside it.
+- Classic: the host key, `/etc/ssh/ssh_host_ed25519_key`, for system secrets
+  and root homes. A Home Manager user cannot read that key, so it decrypts
+  with `~/.ssh/agenix_ed25519`, generated on that machine and never copied.
+
+age refuses to mix the two kinds in one file, so a file switches only once
+every one of its recipients has a post-quantum key. In the commit that
+switches it, add the file to `secrets/post-quantum.nix`.
+`checks/secrets-post-quantum` fails when a listed file has a classic recipient
+in `secrets.nix`, any stanza that is not post-quantum, or a stanza count other
+than its recipients', and when a file whose recipients are all post-quantum is
+not listed. `nix run .#agenix-pq-check -- FILE COUNT` runs the file half on
+its own.
+
+The key generation and `age.key.*`, `age.package` and `age.requirePostQuantum`
+come from ryantm/agenix#468, which the pinned agenix lacks. `lib/agenix-pq`
+declares them with #468's defaults and key paths, and steps aside once the
+pinned agenix declares `age.requirePostQuantum`, so adopting #468 moves no
+key. It does not carry #468's `warnOnLegacyEncryption` or its sysusers unit.
+`nix build .#agenix-pq-check.vmTest` boots a host and a home that generate
+their keys and decrypt with them. It stays out of `checks`: CI's Pods have no
+KVM.
 
 The agenix CLI only looks for `~/.ssh/id_ed25519` and `~/.ssh/id_rsa`, so pass
-the identity to every command, run from `secrets/`:
+both identities to every command, run from `secrets/`:
 
 ```sh
-agenix -e openai-api-key.age -i ~/.ssh/agenix_ed25519
+agenix -e openai-api-key.age -i ~/.config/age/key.txt -i ~/.ssh/agenix_ed25519
 ```
 
-To add a machine, generate its key there:
+To add a machine, switch it once: activation writes its post-quantum keys.
+Before that first switch, make the same file by hand with age 1.3 or later:
+
+```sh
+(umask 077; mkdir -p ~/.config/age && age-keygen -pq -o ~/.config/age/key.txt)
+age-keygen -y ~/.config/age/key.txt
+```
+
+Until every file has switched, it also needs a classic key for the classic
+files it receives, which blocks those files from switching until its
+post-quantum key is in their recipients too:
 
 ```sh
 ssh-keygen -t ed25519 -N "" -f ~/.ssh/agenix_ed25519
@@ -309,16 +342,18 @@ ssh-keygen -t ed25519 -N "" -f ~/.ssh/agenix_ed25519
 On WSL, `ssh-keygen` is Windows' `ssh-keygen.exe`, which cannot write into
 the Linux home; run `/run/current-system/sw/bin/ssh-keygen` instead.
 
-Add its `.pub` to `secrets/secrets.nix` (a NixOS or nix-darwin host also adds
-`/etc/ssh/ssh_host_ed25519_key.pub`; a root home adds only the host key). Then
-rekey on mudd or sheridan, the editors that can decrypt every file:
+Add its recipients to `secrets/secrets.nix` (a NixOS or nix-darwin host also
+adds `/etc/agenix/key.pub` and `/etc/ssh/ssh_host_ed25519_key.pub`; a root home
+adds its home key and the host key). Then rekey on mudd or sheridan, the
+editors that can decrypt every file:
 
 ```sh
-agenix -r -i ~/.ssh/agenix_ed25519
+agenix -r -i ~/.config/age/key.txt -i ~/.ssh/agenix_ed25519
 ```
 
-Dropping a recipient does not revoke what that machine already decrypted;
-rotate the secret too.
+Dropping a recipient does not revoke what that machine already decrypted, and
+switching a file to post-quantum recipients does not protect the classic
+copies in git history; rotate the secret too.
 
 ## Auto-upgrade
 
@@ -394,7 +429,7 @@ through nix-ld, which the `dev` cap enables.
    that opens:
 
    ```sh
-   agenix -e cloudflare-api-token.age -i ~/.ssh/agenix_ed25519
+   agenix -e cloudflare-api-token.age -i ~/.config/age/key.txt -i ~/.ssh/agenix_ed25519
    ```
 
 3. Commit the file and switch. `cf auth whoami` then reports
@@ -428,7 +463,7 @@ To rotate, replace the key pair in the JSON, from `secrets/` on mudd or
 sheridan:
 
 ```sh
-agenix -e aws-credentials.age -i ~/.ssh/agenix_ed25519
+agenix -e aws-credentials.age -i ~/.config/age/key.txt -i ~/.ssh/agenix_ed25519
 ```
 
 ## Kubernetes clusters

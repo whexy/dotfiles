@@ -4,6 +4,8 @@ let
 
   updater = import ./updater.nix { inherit lib; };
 
+  agenixPq = import ./agenix-pq { inherit inputs; };
+
   # The auto-upgrade daemon's fleet-wide constants: upstreamRef,
   # upgradeFailureWebhook, rollout (CI reads it with `nix eval`), and
   # upgraderReload.
@@ -75,6 +77,8 @@ in
 
   agenixDecrypt = import ./agenix-decrypt.nix;
 
+  inherit agenixPq;
+
   agentPolicy = import ./agent-policy.nix;
 
   inherit updater;
@@ -102,6 +106,7 @@ in
       # dotfiles feature supplies actual configuration.
       inputs.disko.nixosModules.disko
       inputs.agenix.nixosModules.default
+      agenixPq.system
       ({ modulesPath, ... }: {
         imports = [ (modulesPath + "/image/images.nix") ];
       })
@@ -162,6 +167,7 @@ in
       # External option providers. Their behavior remains inert until a
       # dotfiles feature supplies actual configuration.
       inputs.agenix.darwinModules.default
+      agenixPq.system
       ../modules/hosts/darwin.nix
       {
         dotfiles.host = {
