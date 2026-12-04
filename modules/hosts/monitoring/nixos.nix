@@ -63,6 +63,9 @@ in
         };
         environmentFile = config.age.secrets.beszel-token.path;
       };
+      # The agent reads TOKEN only at start, and the decrypted path stays the
+      # same when the secret changes.
+      systemd.services.beszel-agent.restartTriggers = [ config.age.secrets.beszel-token.file ];
     })
 
     (lib.mkIf (cfg.beszel.enable && config.dotfiles.system.autoUpgrade.enable) {
