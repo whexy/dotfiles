@@ -1034,7 +1034,10 @@ owns every tunnel and its DNS record (`terraform/cloudflare/host-tunnels.tf`;
 `secrets/cloudflared-<tunnel>.age`, which only its home and the editors
 decrypt; the token runs that one tunnel and can change nothing in the
 account. The ingress, the loopback port and path, is in the cloudflared
-config the module writes, and Cloudflare holds none.
+config the module writes, and Cloudflare holds none. Each runs with
+`--post-quantum`, so it refuses any edge connection whose key exchange is not
+post-quantum; its log names the curves each connection offers
+(`Tunnel connection curve preferences`).
 
 To publish a new tunnel:
 

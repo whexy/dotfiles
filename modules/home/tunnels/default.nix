@@ -1,6 +1,7 @@
 # Publishes loopback HTTP services on the public internet, each through a
 # Cloudflare tunnel of its own, run as a user service with only that tunnel's
-# token. clusters-work's Terraform owns the tunnels and their DNS records.
+# token and only post-quantum key exchange to the edge. clusters-work's
+# Terraform owns the tunnels and their DNS records.
 args@{
   config,
   lib,

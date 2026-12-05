@@ -32,6 +32,8 @@ pkgs.writeShellApplication {
       echo "${name}: secret is not ready: $token" >&2
       exit 1
     fi
-    exec cloudflared tunnel --no-autoupdate --config ${tunnelConfig} run --token-file "$token"
+    # --post-quantum refuses the classic P-256 fallback cloudflared otherwise
+    # keeps; it holds over QUIC and the HTTP/2 a blocked UDP falls back to.
+    exec cloudflared tunnel --no-autoupdate --post-quantum --config ${tunnelConfig} run --token-file "$token"
   '';
 }
