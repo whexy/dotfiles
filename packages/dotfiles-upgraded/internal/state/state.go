@@ -23,19 +23,16 @@ const (
 	lockFile   = "lock"
 )
 
-// Phase is what the daemon is doing about the tip of the tracked branch.
+// Phase is what the daemon is doing about the last commit CI announced.
 type Phase string
 
 const (
-	PhaseUpToDate    Phase = "up-to-date"   // the tip is applied
-	PhaseAwaitingCI  Phase = "awaiting-ci"  // the tip has no CI verdict yet
-	PhaseSwitching   Phase = "switching"    // a rebuild of the tip is running
-	PhaseRetrying    Phase = "retrying"     // a rebuild failed; the next attempt waits out a backoff
-	PhaseCheckFailed Phase = "check-failed" // GitHub could not be asked about the tip
+	PhaseWaiting   Phase = "waiting"    // no announcement taken since the daemon started
+	PhaseUpToDate  Phase = "up-to-date" // the announced commit is applied
+	PhaseSwitching Phase = "switching"  // a rebuild of it is running
+	PhaseRetrying  Phase = "retrying"   // a rebuild failed; the next attempt waits out a backoff
 
-	// The tip was given up on, so the host stays put until a newer commit.
-	PhaseCIFailed     Phase = "ci-failed"
-	PhaseCITimedOut   Phase = "ci-timed-out"
+	// The commit was given up on, so the host stays put until a newer one.
 	PhaseSwitchFailed Phase = "switch-failed"
 )
 
@@ -43,7 +40,7 @@ const (
 // successfully *applied* commit, never the last seen one, so an interrupted or
 // failed switch never looks converged.
 type State struct {
-	ETag           string     `json:"etag"`
+	// LastSeenSha is the commit of the last announcement taken.
 	LastSeenSha    string     `json:"lastSeenSha"`
 	LastSuccessSha string     `json:"lastSuccessSha"`
 	LastSuccessAt  *time.Time `json:"lastSuccessAt"`
@@ -116,22 +113,22 @@ type Status struct {
 	LastCheck  time.Time `json:"lastCheck"`
 	Phase      Phase     `json:"phase"`
 	PhaseSince time.Time `json:"phaseSince"`
-	TipSha     string    `json:"tipSha"`
+	// TipSha is the commit CI last announced, the tip of master when it did.
+	TipSha string `json:"tipSha"`
 	// NextCheck is when the daemon next acts; null while a switch runs. One
 	// well in the past means the daemon has stopped, or the host has just
 	// woken and the daemon has yet to catch up.
-	NextCheck           *time.Time `json:"nextCheck"`
-	LastSuccessSha      string     `json:"lastSuccessSha"`
-	LastSuccessAt       *time.Time `json:"lastSuccessAt"`
-	LastError           *string    `json:"lastError"`
-	ConsecutiveFailures int        `json:"consecutiveFailures"`
-	IgnoredShas         []string   `json:"ignoredShas"`
-	// Notify is present when the daemon subscribes to CI's announcements.
-	Notify *NotifyStatus `json:"notify,omitempty"`
+	NextCheck           *time.Time    `json:"nextCheck"`
+	LastSuccessSha      string        `json:"lastSuccessSha"`
+	LastSuccessAt       *time.Time    `json:"lastSuccessAt"`
+	LastError           *string       `json:"lastError"`
+	ConsecutiveFailures int           `json:"consecutiveFailures"`
+	IgnoredShas         []string      `json:"ignoredShas"`
+	Notify              *NotifyStatus `json:"notify"`
 }
 
-// NotifyStatus reports the announcement stream. A host whose stream is down
-// still converges, by polling GitHub at the shorter interval.
+// NotifyStatus reports the announcement stream. A host whose stream stays down
+// hears of no commit, so it stays where it is.
 type NotifyStatus struct {
 	Connected    bool       `json:"connected"`
 	LastEventAt  *time.Time `json:"lastEventAt"`

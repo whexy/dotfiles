@@ -1,19 +1,17 @@
-// Package engine implements the poll → gate → switch → record loop.
+// Package engine implements the announce → switch → record loop.
 //
-// Every effect the loop depends on (time, GitHub, CI's announcements, the
-// rebuild itself) arrives through an interface.
+// Every effect the loop depends on (time, CI's announcements, the rebuild
+// itself) arrives through an interface.
 package engine
 
 import (
 	"context"
 	"errors"
 	"fmt"
-	"hash/fnv"
 	"log/slog"
 	"time"
 
 	"dotfiles-upgraded/internal/announce"
-	"dotfiles-upgraded/internal/github"
 	"dotfiles-upgraded/internal/state"
 )
 
@@ -24,27 +22,17 @@ type Clock interface {
 	Sleep(ctx context.Context, d time.Duration) bool
 }
 
-// Refs resolves the tracked ref and its CI verdict.
-type Refs interface {
-	Head(ctx context.Context, ref, etag string) (github.RefResult, error)
-	CombinedStatus(ctx context.Context, sha string) (github.CIState, error)
-}
-
-// Switcher applies a commit to this host, from the source tree narHash names
-// when it is not empty.
+// Switcher applies a commit to this host, from the source tree narHash names.
 type Switcher interface {
 	Switch(ctx context.Context, sha, narHash string) error
 }
 
 // Notifier delivers CI's signed announcements of commits that passed.
 type Notifier interface {
-	// Wake fires when an announcement arrives or the stream turns unhealthy.
+	// Wake fires when an announcement arrives.
 	Wake() <-chan struct{}
 	// Take returns the newest verified announcement not yet taken.
 	Take() (announce.Announcement, bool)
-	// Healthy reports whether announcements can be relied on to arrive, so
-	// GitHub need only be asked at NotifiedPollInterval.
-	Healthy() bool
 	Status() announce.Status
 }
 
@@ -58,32 +46,21 @@ type Reporter interface {
 type Config struct {
 	// ExitAfterSwitch lets a stable supervisor reload the newly activated binary.
 	ExitAfterSwitch bool
-	Ref             string
-	PollInterval    time.Duration
-	// NotifiedPollInterval replaces PollInterval while the Notifier is
-	// healthy; GitHub is then only the fallback for a lost announcement.
-	NotifiedPollInterval time.Duration
-	MaxAttempts          int
-	RequireCIPass        bool
-	PendingTimeout       time.Duration
-	// JitterSeed keeps each host's tick offset stable and distinct, so the
-	// fleet does not converge on a synchronised poll.
-	JitterSeed string
+	MaxAttempts     int
+	// IdleInterval is how long a cycle waits for an announcement before the
+	// next one, which retries an undelivered failure report.
+	IdleInterval time.Duration
 }
 
 const (
-	// jitterFraction spreads ticks over ±20% of the interval.
-	jitterFraction = 0.2
 	// backoffBase and backoffMax bound the retry schedule between switch
 	// attempts: long enough for a transient outage to heal, short enough that
-	// a fixed cache recovers within one poll cycle.
+	// a fixed cache is picked up within the hour.
 	backoffBase = 1 * time.Minute
 	backoffMax  = 30 * time.Minute
-	// rateLimitFallback applies when a 403/429 carries no usable wait hint.
-	rateLimitFallback = 15 * time.Minute
 	// statusRefresh is how often status.json is rewritten while the daemon
-	// waits. Its updatedAt then shows the daemon alive between cycles that
-	// are hours apart, and its stream fields stay current.
+	// waits. Its updatedAt then shows the daemon alive between announcements
+	// that are hours apart, and its stream fields stay current.
 	statusRefresh = 2 * time.Minute
 )
 
@@ -94,10 +71,11 @@ type Store interface {
 	WriteStatus(state.Status) error
 }
 
-// Engine runs the loop.
+// Engine runs the loop. GitHub, whose TLS a quantum adversary can forge, is
+// never asked: only an announcement signed with ML-DSA starts a switch.
 type Engine struct {
 	Config   Config
-	Refs     Refs
+	Notifier Notifier
 	Switcher Switcher
 	Store    Store
 	Clock    Clock
@@ -105,19 +83,12 @@ type Engine struct {
 	// Reporter is optional; without one, failures stay in the log and
 	// status.json.
 	Reporter Reporter
-	// Notifier is optional; without one, the engine only polls GitHub.
-	Notifier Notifier
 
-	st state.State
-	// pendingSince tracks how long the current candidate has sat in CI, so a
-	// never-resolving status is eventually abandoned instead of polled forever.
-	pendingSince    map[string]time.Time
+	st              state.State
 	consecutiveFail int
 	lastError       *string
 	phase           state.Phase
 	phaseSince      time.Time
-	// serverInterval holds an x-poll-interval floor requested by GitHub.
-	serverInterval time.Duration
 	// checkedAt and nextCheck are the last cycle's lastCheck and nextCheck,
 	// which a status refresh between cycles keeps.
 	checkedAt time.Time
@@ -125,17 +96,28 @@ type Engine struct {
 }
 
 // New prepares an engine with state loaded from the store.
-func New(cfg Config, refs Refs, sw Switcher, store Store, clock Clock, log *slog.Logger) *Engine {
+func New(cfg Config, notifier Notifier, sw Switcher, store Store, clock Clock, log *slog.Logger) *Engine {
 	e := &Engine{
-		Config:       cfg,
-		Refs:         refs,
-		Switcher:     sw,
-		Store:        store,
-		Clock:        clock,
-		Log:          log,
-		pendingSince: map[string]time.Time{},
+		Config:   cfg,
+		Notifier: notifier,
+		Switcher: sw,
+		Store:    store,
+		Clock:    clock,
+		Log:      log,
 	}
 	e.st = store.Load()
+	switch {
+	case e.st.LastSeenSha == "":
+		e.setPhase(state.PhaseWaiting)
+	case e.st.LastSeenSha == e.st.LastSuccessSha:
+		e.setPhase(state.PhaseUpToDate)
+	case e.st.Ignored(e.st.LastSeenSha):
+		e.setPhase(e.st.IgnoreReasons[e.st.LastSeenSha])
+	default:
+		// A switch the daemon did not finish; the relay's replay of the
+		// announcement resumes it.
+		e.setPhase(state.PhaseWaiting)
+	}
 	return e
 }
 
@@ -159,9 +141,6 @@ func (e *Engine) Run(ctx context.Context) {
 // wait sleeps for d, ending early when the Notifier wakes, and refreshes
 // status.json meanwhile. It returns false once ctx has ended.
 func (e *Engine) wait(ctx context.Context, d time.Duration) bool {
-	if e.Notifier == nil {
-		return e.sleep(ctx, d)
-	}
 	sleepCtx, cancel := context.WithCancel(ctx)
 	exited := make(chan struct{})
 	go func() {
@@ -213,158 +192,47 @@ func (e *Engine) RunOnce(ctx context.Context) time.Duration {
 }
 
 // cycle is one pass of the state machine; the returned duration is the delay
-// before the next poll.
+// before the next, which an announcement cuts short.
 func (e *Engine) cycle(ctx context.Context) time.Duration {
 	e.deliverFailure(ctx)
-
-	if e.Notifier != nil {
-		if a, ok := e.Notifier.Take(); ok {
-			return e.applyAnnouncement(ctx, a)
-		}
+	if a, ok := e.Notifier.Take(); ok {
+		e.applyAnnouncement(ctx, a)
 	}
-
-	head, err := e.Refs.Head(ctx, e.Config.Ref, e.st.ETag)
-	if err != nil {
-		e.setPhase(state.PhaseCheckFailed)
-		var rl *github.RateLimitError
-		if errors.As(err, &rl) {
-			e.recordFailure(fmt.Sprintf("rate limited: %v", err))
-			wait := rl.RetryAfter
-			if wait <= 0 {
-				wait = rateLimitFallback
-			}
-			e.Log.Warn("backing off after rate limit", "status", rl.StatusCode, "wait", wait.String())
-			return wait
-		}
-		e.recordFailure(fmt.Sprintf("ref lookup failed: %v", err))
-		e.Log.Warn("ref lookup failed", "error", err)
-		return e.nextInterval()
-	}
-
-	if head.PollInterval > 0 {
-		e.serverInterval = head.PollInterval
-	}
-
-	// A 304 only says the tip is still LastSeenSha; that commit may still be
-	// waiting on CI or a retried switch, so the cycle continues with it.
-	sha := e.st.LastSeenSha
-	if head.NotModified {
-		e.Log.Debug("ref unchanged", "sha", sha)
-		if sha == "" {
-			e.clearFailures()
-			return e.nextInterval()
-		}
-	} else {
-		sha = head.SHA
-		if sha != e.st.LastSeenSha || head.ETag != e.st.ETag {
-			if sha != e.st.LastSeenSha {
-				e.Log.Info("ref head", "sha", sha)
-				// Only the tip is ever a candidate, so a superseded commit's
-				// pending clock has nothing left to measure.
-				clear(e.pendingSince)
-			}
-			e.st.LastSeenSha = sha
-			e.st.ETag = head.ETag
-			e.persist()
-		}
-	}
-
-	if sha == e.st.LastSuccessSha {
-		e.clearFailures()
-		e.setPhase(state.PhaseUpToDate)
-		return e.nextInterval()
-	}
-	// From here the host is short of the tip, so the failure state stands
-	// until a switch lands: clearing it on a quiet check would let a host stuck
-	// behind an ignored commit look healthy.
-	if e.st.Ignored(sha) {
-		e.Log.Debug("sha ignored", "sha", sha)
-		e.setPhase(e.st.IgnoreReasons[sha])
-		return e.nextInterval()
-	}
-
-	if e.Config.RequireCIPass {
-		ciState, err := e.Refs.CombinedStatus(ctx, sha)
-		if err != nil {
-			e.setPhase(state.PhaseCheckFailed)
-			var rl *github.RateLimitError
-			if errors.As(err, &rl) {
-				e.recordFailure(fmt.Sprintf("rate limited: %v", err))
-				wait := rl.RetryAfter
-				if wait <= 0 {
-					wait = rateLimitFallback
-				}
-				return wait
-			}
-			e.recordFailure(fmt.Sprintf("ci status failed: %v", err))
-			e.Log.Warn("ci status lookup failed", "sha", sha, "error", err)
-			return e.nextInterval()
-		}
-
-		switch ciState {
-		case github.StateSuccess:
-			delete(e.pendingSince, sha)
-		case github.StateFailure:
-			e.Log.Info("ci failed, ignoring sha", "sha", sha)
-			e.ignore(sha, state.PhaseCIFailed)
-			return e.nextInterval()
-		default:
-			if e.pendingTooLong(sha) {
-				e.Log.Warn("ci stayed pending, ignoring sha", "sha", sha)
-				e.ignore(sha, state.PhaseCITimedOut)
-			} else {
-				e.Log.Info("ci pending", "sha", sha)
-				e.setPhase(state.PhaseAwaitingCI)
-			}
-			return e.nextInterval()
-		}
-	}
-
-	e.attemptSwitch(ctx, sha, "")
-	return e.nextInterval()
+	return e.Config.IdleInterval
 }
 
-// applyAnnouncement switches to an announced commit. The signature already
-// stands for the push pipeline's success, so GitHub is not asked. Announcing is
-// a step of that pipeline, so GitHub never reports success on a commit whose
-// announcement was not published, and a later announcement than the last one
-// taken is never older than a commit the GitHub path switched to.
-func (e *Engine) applyAnnouncement(ctx context.Context, a announce.Announcement) time.Duration {
-	if a.Seq <= e.st.AnnouncedSeq {
-		// A reconnect replays the newest announcement, so seeing the one
-		// already taken again confirms the tip it names. That settles a check
-		// that failed while the stream was down, but only when the host runs
-		// that tip: a later commit GitHub showed failing or pending CI keeps
-		// its phase.
-		if a.Seq == e.st.AnnouncedSeq && a.Sha == e.st.LastSuccessSha && a.Sha == e.st.LastSeenSha {
-			e.clearFailures()
-			e.setPhase(state.PhaseUpToDate)
+// applyAnnouncement switches to an announced commit. The relay replays the
+// newest announcement on every connection, so one at the Seq last taken is a
+// replay: it settles a commit already applied, and resumes a switch to it that
+// a restart or reboot cut off.
+func (e *Engine) applyAnnouncement(ctx context.Context, a announce.Announcement) {
+	switch {
+	case a.Seq < e.st.AnnouncedSeq:
+		e.Log.Debug("older announcement", "seq", a.Seq, "sha", a.Sha)
+		return
+	case a.Seq == e.st.AnnouncedSeq:
+		if a.Sha != e.st.LastSeenSha {
+			e.Log.Warn("replayed announcement names another commit", "seq", a.Seq, "sha", a.Sha)
+			return
 		}
-		e.Log.Debug("announcement already taken", "seq", a.Seq, "sha", a.Sha)
-		return e.nextInterval()
-	}
-	e.Log.Info("announced", "sha", a.Sha, "seq", a.Seq)
-	e.st.AnnouncedSeq = a.Seq
-	if a.Sha != e.st.LastSeenSha {
-		clear(e.pendingSince)
+		e.Log.Debug("announcement replayed", "seq", a.Seq, "sha", a.Sha)
+	default:
+		e.Log.Info("announced", "sha", a.Sha, "seq", a.Seq)
+		e.st.AnnouncedSeq = a.Seq
 		e.st.LastSeenSha = a.Sha
-		// The stored ETag names an older tip; a 304 against it would now be
-		// read as this commit.
-		e.st.ETag = ""
+		e.persist()
 	}
-	e.persist()
 
 	if a.Sha == e.st.LastSuccessSha {
 		e.clearFailures()
 		e.setPhase(state.PhaseUpToDate)
-		return e.nextInterval()
+		return
 	}
 	if e.st.Ignored(a.Sha) {
 		e.setPhase(e.st.IgnoreReasons[a.Sha])
-		return e.nextInterval()
+		return
 	}
 	e.attemptSwitch(ctx, a.Sha, a.NarHash)
-	return e.nextInterval()
 }
 
 // attemptSwitch retries a failing switch with bounded backoff, then gives up on
@@ -473,20 +341,9 @@ func Backoff(attempt int) time.Duration {
 	return d
 }
 
-func (e *Engine) pendingTooLong(sha string) bool {
-	now := e.Clock.Now()
-	first, seen := e.pendingSince[sha]
-	if !seen {
-		e.pendingSince[sha] = now
-		return false
-	}
-	return e.Config.PendingTimeout > 0 && now.Sub(first) >= e.Config.PendingTimeout
-}
-
 func (e *Engine) ignore(sha string, reason state.Phase) {
 	e.st.Ignore(sha, reason)
 	e.setPhase(reason)
-	delete(e.pendingSince, sha)
 	e.persist()
 }
 
@@ -533,55 +390,13 @@ func (e *Engine) writeStatusAt(lastCheck time.Time, nextCheck *time.Time) {
 		ConsecutiveFailures: e.consecutiveFail,
 		IgnoredShas:         e.st.IgnoredShas,
 	}
-	if e.Notifier != nil {
-		ns := e.Notifier.Status()
-		st.Notify = &state.NotifyStatus{
-			Connected:    ns.Connected,
-			LastEventAt:  ns.LastEventAt,
-			AnnouncedSeq: e.st.AnnouncedSeq,
-		}
+	ns := e.Notifier.Status()
+	st.Notify = &state.NotifyStatus{
+		Connected:    ns.Connected,
+		LastEventAt:  ns.LastEventAt,
+		AnnouncedSeq: e.st.AnnouncedSeq,
 	}
 	if err := e.Store.WriteStatus(st); err != nil {
 		e.Log.Warn("could not write status", "error", err)
 	}
-}
-
-// nextInterval applies per-host jitter and respects a server-requested floor.
-func (e *Engine) nextInterval() time.Duration {
-	base := e.Config.PollInterval
-	if e.Notifier != nil && e.Config.NotifiedPollInterval > base && e.Notifier.Healthy() {
-		base = e.Config.NotifiedPollInterval
-	}
-	if e.serverInterval > base {
-		base = e.serverInterval
-	}
-	wait := jitter(base, e.Config.JitterSeed, e.Clock.Now())
-	// x-poll-interval is a minimum GitHub asks clients to honour, so jitter
-	// may only lengthen the wait once the server has set one.
-	if wait < e.serverInterval {
-		wait = e.serverInterval
-	}
-	return wait
-}
-
-// jitter offsets the interval by up to ±jitterFraction. The offset is derived
-// from the host seed and the current tick so hosts stay spread out without
-// needing a random source.
-func jitter(base time.Duration, seed string, now time.Time) time.Duration {
-	if base <= 0 {
-		return base
-	}
-	h := fnv.New64a()
-	h.Write([]byte(seed))
-	var tick [8]byte
-	n := now.UnixNano()
-	for i := range tick {
-		tick[i] = byte(n >> (8 * i))
-	}
-	h.Write(tick[:])
-
-	span := float64(base) * jitterFraction
-	// Map the hash onto [-span, +span].
-	frac := float64(h.Sum64()%2001)/1000.0 - 1.0
-	return time.Duration(float64(base) + frac*span)
 }

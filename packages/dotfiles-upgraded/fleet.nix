@@ -15,18 +15,15 @@
   upgradeFailureWebhook = "https://n8n.clusters.work/webhook/dotfiles-upgrade-failure";
 
   # When a push to master passes CI, the pipeline announces the commit on this
-  # ntfy topic (clusters-work, docs/ntfy.md), signed with the keys whose public
-  # halves are below. Daemons subscribe to it instead of polling GitHub
-  # (README.md).
+  # ntfy topic (clusters-work, docs/ntfy.md), and daemons switch to what it
+  # announces, never to what GitHub reports (README.md).
   rollout = {
     relay = "https://${tailnetHost "ntfy"}";
     topic = "dotfiles-rollout";
-    # The Woodpecker secret rollout_signing_key.
-    publicKey = "9TsY4W+qgm9Lz07eKWbRMUiLQwB8j3E1M0sPVpZS+FE=";
-    # ML-DSA-87, which a quantum computer cannot forge as it can ed25519. The
-    # Woodpecker secret rollout_mldsa_key signs; secrets/rollout-mldsa-key.age
-    # backs it up. A host takes any key listed, so a rotation lists the old
-    # and new key for one commit.
+    # ML-DSA-87 keys announcements are signed with. The Woodpecker secret
+    # rollout_mldsa_key signs; secrets/rollout-mldsa-key.age backs it up. A
+    # host takes any key listed, so a rotation lists the old and new key for
+    # one commit.
     mldsaPublicKeys = [ (lib.fileContents ./rollout-mldsa87.pub) ];
   };
 

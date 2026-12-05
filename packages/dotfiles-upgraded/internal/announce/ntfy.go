@@ -22,8 +22,7 @@ const (
 	idleTimeout = 3 * time.Minute
 	minBackoff  = 5 * time.Second
 	maxBackoff  = time.Minute
-	// maxLine bounds one ntfy event; an announcement signed with both keys
-	// is about 7 KiB.
+	// maxLine bounds one ntfy event; an announcement is about 7 KiB.
 	maxLine = 64 << 10
 )
 
@@ -60,18 +59,13 @@ type Subscriber struct {
 	Verifier Verifier
 	Repo     string
 	Ref      string
-	// Grace is how long the stream may stay down before Healthy turns false,
-	// so a relay restart does not send the whole fleet to GitHub.
-	Grace time.Duration
-	HTTP  *http.Client
-	Log   *slog.Logger
+	HTTP     *http.Client
+	Log      *slog.Logger
 
 	mu        sync.Mutex
 	latest    *Announcement
 	delivered int64
 	connected bool
-	healthy   bool
-	downSince time.Time
 	lastEvent *time.Time
 	wake      chan struct{}
 }
@@ -83,7 +77,6 @@ func NewSubscriber(topicURL string, verifier Verifier, repo, ref string, log *sl
 		Verifier: verifier,
 		Repo:     repo,
 		Ref:      ref,
-		Grace:    5 * time.Minute,
 		// No overall timeout: the response is a stream that never ends.
 		HTTP: &http.Client{Transport: &http.Transport{
 			Proxy:                 http.ProxyFromEnvironment,
@@ -96,7 +89,7 @@ func NewSubscriber(topicURL string, verifier Verifier, repo, ref string, log *sl
 	}
 }
 
-// Wake fires when an announcement arrives or the stream turns unhealthy.
+// Wake fires when an announcement arrives.
 func (s *Subscriber) Wake() <-chan struct{} { return s.wake }
 
 // Take returns the newest announcement not yet taken.
@@ -115,13 +108,6 @@ func (s *Subscriber) Take() (Announcement, bool) {
 	a := *s.latest
 	s.latest = nil
 	return a, true
-}
-
-// Healthy reports whether the stream is up, or was down for less than Grace.
-func (s *Subscriber) Healthy() bool {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return s.healthy
 }
 
 // Status reports the stream's state.
@@ -150,7 +136,6 @@ func (s *Subscriber) Run(ctx context.Context) {
 		case <-time.After(backoff):
 		}
 		backoff = min(backoff*2, maxBackoff)
-		s.checkGrace()
 	}
 }
 
@@ -233,26 +218,7 @@ func (s *Subscriber) touch() {
 func (s *Subscriber) setConnected(up bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if up {
-		s.connected, s.healthy = true, true
-		return
-	}
-	if s.connected {
-		s.downSince = time.Now()
-	}
-	s.connected = false
-}
-
-// checkGrace turns the subscription unhealthy once it has been down longer
-// than Grace, and wakes the engine so it resumes polling GitHub at once.
-func (s *Subscriber) checkGrace() {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if s.connected || !s.healthy || time.Since(s.downSince) < s.Grace {
-		return
-	}
-	s.healthy = false
-	s.signal()
+	s.connected = up
 }
 
 // signal wakes the engine without blocking; one pending wake is enough.

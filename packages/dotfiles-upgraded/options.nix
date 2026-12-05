@@ -12,45 +12,9 @@
   relayRoute ? "is on the tailnet",
 }:
 {
-  enable = lib.mkEnableOption "the dotfiles-upgraded daemon, which switches this ${subject} to each upstream commit that passes CI";
+  enable = lib.mkEnableOption "the dotfiles-upgraded daemon, which switches this ${subject} to each commit CI announces, signed, on the relay (flake.lib.rollout). The relay ${relayRoute}; while it cannot be reached, the ${subject} stays where it is";
 
   inherit configuration stateDir;
-
-  pollInterval = lib.mkOption {
-    type = lib.types.str;
-    default = "10m";
-    description = ''
-      Base interval between upstream ref checks while no announcement
-      stream is up (`notify`), as a Go duration. The daemon jitters each
-      tick so the fleet does not poll in lockstep, and raises the floor
-      when GitHub asks it to.
-    '';
-    example = "30m";
-  };
-
-  notify = {
-    enable = lib.mkOption {
-      type = lib.types.bool;
-      default = true;
-      description = ''
-        Subscribe to CI's signed announcements of commits that pass
-        (flake.lib.rollout), so the ${subject} switches as soon as CI passes and
-        asks GitHub only every `notify.pollInterval`. The relay ${relayRoute};
-        while it cannot be reached, the daemon polls GitHub every
-        `pollInterval`, as it does without this.
-      '';
-    };
-
-    pollInterval = lib.mkOption {
-      type = lib.types.str;
-      default = "6h";
-      description = ''
-        Base interval between upstream ref checks while the announcement
-        stream is up, as a Go duration. GitHub is then only the fallback
-        for an announcement the ${subject} missed.
-      '';
-    };
-  };
 
   maxAttempts = lib.mkOption {
     type = lib.types.int;
@@ -60,15 +24,6 @@
       up on a commit and waits for a newer one. A transient fault and a
       genuinely broken commit are indistinguishable by exit code, so
       retrying lets transients heal without blocking later commits.
-    '';
-  };
-
-  requireCiPass = lib.mkOption {
-    type = lib.types.bool;
-    default = true;
-    description = ''
-      Only switch to commits whose GitHub commit status is success.
-      Disabling this removes the only gate on what reaches this ${subject}.
     '';
   };
 

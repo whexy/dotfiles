@@ -2,10 +2,10 @@
 # upstream repo, via the dotfiles-upgraded daemon running as a long-lived user
 # service (packages/dotfiles-upgraded).
 #
-# The daemon learns of each commit that passes CI, from CI's announcements or
-# by polling upstream, and then runs the same command documented for manual
-# use, plus --refresh:
-#   nh home switch <upstreamRef>/<sha> --refresh --no-nom -c <user>@<host> -b backup
+# The daemon learns of each commit that passes CI from CI's signed
+# announcements, and then runs the same command documented for manual use,
+# plus --refresh and the announced source hash:
+#   nh home switch <upstreamRef>/<sha>?narHash=<hash> --refresh --no-nom -c <user>@<host> -b backup
 #
 # The <user>@<host> configuration name is deduced from the path of the
 # home-configuration.nix that enabled this module (blueprint names the
@@ -93,7 +93,7 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    dotfiles.tailnetRelay.forwards.rollout = lib.mkIf (cfg.notify.enable && relay.enable) {
+    dotfiles.tailnetRelay.forwards.rollout = lib.mkIf relay.enable {
       port = 47306;
       upstream = rollout.relay;
     };

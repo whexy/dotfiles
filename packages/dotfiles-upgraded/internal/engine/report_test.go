@@ -4,14 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
-	"log/slog"
-	"net/http"
-	"net/http/httptest"
 	"testing"
-	"time"
 
-	"dotfiles-upgraded/internal/github"
 	"dotfiles-upgraded/internal/state"
 )
 
@@ -49,20 +43,7 @@ func (r *fakeReporter) Report(_ context.Context, f state.Failure) error {
 
 func failingEngine(t *testing.T, reporter *fakeReporter) (*Engine, *rolloutStore) {
 	t.Helper()
-	const sha = "1234567890123456789012345678901234567890"
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/repos/whexy/dotfiles/commits/"+sha+"/status" {
-			fmt.Fprint(w, `{"statuses":[{"context":"ci/woodpecker/push/woodpecker","state":"success"}]}`)
-			return
-		}
-		fmt.Fprint(w, sha)
-	}))
-	t.Cleanup(server.Close)
-	refs := github.New("whexy/dotfiles", "", server.Client())
-	refs.BaseURL = server.URL
-	store := &rolloutStore{}
-	e := New(Config{Ref: "master", RequireCIPass: true, PollInterval: time.Minute, MaxAttempts: 1},
-		refs, &failingSwitch{}, store, rolloutClock{}, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	e, store, _ := testEngine(&failingSwitch{}, state.State{}, announced("1234567890123456789012345678901234567890", 1))
 	e.Reporter = reporter
 	return e, store
 }

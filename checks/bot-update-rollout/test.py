@@ -349,13 +349,13 @@ for head, announced in (("a" * 40, True), ("b" * 40, False)):
     with tempfile.TemporaryDirectory() as directory:
         root, repo, env = fixture(directory)
         env.update(REMOTE_HEAD=head, CI_COMMIT_SHA="a" * 40, CI_PIPELINE_NUMBER="42")
-        (repo / ".git" / "ci-rollout").write_text("topic key pqkey /nix/store/fixture-upgraded\n")
+        (repo / ".git" / "ci-rollout").write_text("topic pqkey /nix/store/fixture-upgraded\n")
         result = run(script, repo, env)
         assert result.returncode == 0, result.stderr
         calls = (root / "calls").read_text() if (root / "calls").exists() else ""
         assert ("announce" in calls) == announced, calls
         if announced:
             assert "--sha " + "a" * 40 in calls and "--seq 42" in calls, calls
-            assert "--public-key key --mldsa-public-keys pqkey" in calls, calls
+            assert "--mldsa-public-keys pqkey" in calls and "--public-key" not in calls, calls
             assert "--nar-hash fixture" in calls, calls
 print("announce: last step on master pushes, tip only")

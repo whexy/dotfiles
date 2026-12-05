@@ -329,18 +329,12 @@ def describe_update(status, activated):
         # The tip has not moved since the daemon applied it, so the host has
         # been current ever since.
         return update_row("up to date", GREEN, "for " + span(now - switched) if switched else ""), 0
-    if phase == "awaiting-ci":
-        return update_row("waiting on CI", BLUE, "for " + span(now - since)), 0
+    if phase == "waiting":
+        return update_row("waiting for an announcement", BLUE, "for " + span(now - since)), 0
     if phase == "switching":
         return update_row("switching", BLUE, "for " + span(now - since)), 0
     if phase == "retrying":
         return update_row("switch failed,", YELLOW, "retrying in " + span(next_check - now)), 1
-    if phase == "check-failed":
-        return update_row("check failing", YELLOW, "for " + span(now - since)), 1
-    if phase == "ci-failed":
-        return update_row("CI failed", YELLOW, "on " + tip), 1
-    if phase == "ci-timed-out":
-        return update_row("CI timed out", YELLOW, "on " + tip), 1
     if phase == "switch-failed":
         return update_row("switch failed", RED, "on " + tip), 2
     return "unavailable", 0

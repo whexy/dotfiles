@@ -2,144 +2,80 @@ package engine
 
 import (
 	"context"
-	"fmt"
-	"io"
-	"log/slog"
-	"net/http"
-	"net/http/httptest"
-	"sync/atomic"
 	"testing"
 	"time"
 
-	"dotfiles-upgraded/internal/announce"
-	"dotfiles-upgraded/internal/github"
 	"dotfiles-upgraded/internal/state"
 )
 
-type fakeNotifier struct {
-	pending []announce.Announcement
-	healthy bool
-	wake    chan struct{}
-}
-
-func (n *fakeNotifier) Wake() <-chan struct{} { return n.wake }
-func (n *fakeNotifier) Healthy() bool         { return n.healthy }
-func (n *fakeNotifier) Status() announce.Status {
-	return announce.Status{Connected: n.healthy}
-}
-func (n *fakeNotifier) Take() (announce.Announcement, bool) {
-	if len(n.pending) == 0 {
-		return announce.Announcement{}, false
-	}
-	a := n.pending[0]
-	n.pending = n.pending[1:]
-	return a, true
-}
-
-// announcedEngine counts every GitHub request, whose tip is githubSha with a
-// successful push status.
-func announcedEngine(t *testing.T, githubSha string, st state.State) (*Engine, *rolloutSwitch, *rolloutStore, *fakeNotifier, *atomic.Int32) {
-	t.Helper()
-	var calls atomic.Int32
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		calls.Add(1)
-		if r.URL.Path == "/repos/whexy/dotfiles/commits/"+githubSha+"/status" {
-			fmt.Fprint(w, `{"statuses":[{"context":"ci/woodpecker/push/woodpecker","state":"success"}]}`)
-			return
-		}
-		fmt.Fprint(w, githubSha)
-	}))
-	t.Cleanup(server.Close)
-	refs := github.New("whexy/dotfiles", "", server.Client())
-	refs.BaseURL = server.URL
+func TestAnnouncementSwitches(t *testing.T) {
 	sw := &rolloutSwitch{}
-	store := &rolloutStore{st: st}
-	notifier := &fakeNotifier{healthy: true, wake: make(chan struct{}, 1)}
-	e := New(Config{Ref: "master", RequireCIPass: true, PollInterval: 10 * time.Minute, NotifiedPollInterval: 6 * time.Hour, MaxAttempts: 1},
-		refs, sw, store, rolloutClock{}, slog.New(slog.NewTextHandler(io.Discard, nil)))
-	e.Notifier = notifier
-	return e, sw, store, notifier, &calls
-}
-
-const (
-	shaA = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-	shaB = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
-)
-
-func TestAnnouncementSwitchesWithoutGitHub(t *testing.T) {
-	e, sw, store, notifier, calls := announcedEngine(t, shaA, state.State{LastSuccessSha: shaA, LastSeenSha: shaA, ETag: `"a"`})
-	const narHash = "sha256-Z/4DBd2hWZu4djjcUPH58qeMXGErCKcKJhR5DFQR040="
-	notifier.pending = []announce.Announcement{{Repo: "whexy/dotfiles", Ref: "master", Sha: shaB, NarHash: narHash, Seq: 12}}
+	e, store, _ := testEngine(sw, state.State{LastSuccessSha: shaA, LastSeenSha: shaA, AnnouncedSeq: 11}, announced(shaB, 12))
 
 	wait := e.RunOnce(context.Background())
 
-	if calls.Load() != 0 {
-		t.Fatalf("GitHub requests = %d, want none", calls.Load())
-	}
 	if len(sw.shas) != 1 || sw.shas[0] != shaB || sw.narHashes[0] != narHash {
 		t.Fatalf("switches = %v %v, want [%s] from [%s]", sw.shas, sw.narHashes, shaB, narHash)
 	}
-	if store.st.LastSuccessSha != shaB || store.st.AnnouncedSeq != 12 || store.st.ETag != "" {
+	if store.st.LastSuccessSha != shaB || store.st.LastSeenSha != shaB || store.st.AnnouncedSeq != 12 {
 		t.Fatalf("state = %+v", store.st)
 	}
-	if wait < 4*time.Hour {
-		t.Fatalf("wait = %s, want the notified interval while healthy", wait)
+	if e.phase != state.PhaseUpToDate || wait != 10*time.Minute {
+		t.Fatalf("phase = %s, wait = %s", e.phase, wait)
 	}
 }
 
-func TestReplayedAnnouncementIsIgnored(t *testing.T) {
-	e, sw, _, notifier, calls := announcedEngine(t, shaA, state.State{LastSuccessSha: shaA, LastSeenSha: shaA, AnnouncedSeq: 12})
-	notifier.pending = []announce.Announcement{
-		{Repo: "whexy/dotfiles", Ref: "master", Sha: shaB, Seq: 12},
-		{Repo: "whexy/dotfiles", Ref: "master", Sha: shaB, Seq: 11},
-	}
+func TestOlderAnnouncementIsIgnored(t *testing.T) {
+	sw := &rolloutSwitch{}
+	e, _, _ := testEngine(sw, state.State{LastSuccessSha: shaA, LastSeenSha: shaA, AnnouncedSeq: 12}, announced(shaB, 11))
 
-	e.RunOnce(context.Background())
 	e.RunOnce(context.Background())
 
 	if len(sw.shas) != 0 {
-		t.Fatalf("switched to a replayed announcement: %v", sw.shas)
-	}
-	if calls.Load() != 0 {
-		t.Fatalf("GitHub requests = %d, want none", calls.Load())
+		t.Fatalf("switched to an older announcement: %v", sw.shas)
 	}
 }
 
-func TestReplayedCurrentAnnouncementClearsCheckFailure(t *testing.T) {
-	e, sw, _, notifier, calls := announcedEngine(t, shaA, state.State{LastSuccessSha: shaA, LastSeenSha: shaA, AnnouncedSeq: 12})
-	e.setPhase(state.PhaseCheckFailed)
-	e.recordFailure("ref lookup failed: timeout")
-	notifier.pending = []announce.Announcement{{Repo: "whexy/dotfiles", Ref: "master", Sha: shaA, Seq: 12}}
-
-	e.RunOnce(context.Background())
-
-	if e.phase != state.PhaseUpToDate || e.consecutiveFail != 0 || e.lastError != nil {
-		t.Fatalf("phase = %s, failures = %d, lastError = %v; want up to date", e.phase, e.consecutiveFail, e.lastError)
-	}
-	if len(sw.shas) != 0 || calls.Load() != 0 {
-		t.Fatalf("switches = %v, GitHub requests = %d; want neither", sw.shas, calls.Load())
-	}
-}
-
-func TestReplayedAnnouncementKeepsLaterTipsPhase(t *testing.T) {
-	st := state.State{LastSuccessSha: shaA, LastSeenSha: shaB, AnnouncedSeq: 12}
-	st.Ignore(shaB, state.PhaseCIFailed)
-	e, _, _, notifier, _ := announcedEngine(t, shaB, st)
-	e.setPhase(state.PhaseCIFailed)
-	notifier.pending = []announce.Announcement{{Repo: "whexy/dotfiles", Ref: "master", Sha: shaA, Seq: 12}}
-
-	e.RunOnce(context.Background())
-
-	if e.phase != state.PhaseCIFailed {
-		t.Fatalf("phase = %s, want %s", e.phase, state.PhaseCIFailed)
-	}
+// The relay replays the newest announcement on every connection.
+func TestReplayedAnnouncement(t *testing.T) {
+	t.Run("of the applied commit settles a failure", func(t *testing.T) {
+		sw := &rolloutSwitch{}
+		e, _, _ := testEngine(sw, state.State{LastSuccessSha: shaA, LastSeenSha: shaA, AnnouncedSeq: 12}, announced(shaA, 12))
+		e.recordFailure("switch interrupted")
+		e.RunOnce(context.Background())
+		if len(sw.shas) != 0 || e.phase != state.PhaseUpToDate || e.consecutiveFail != 0 || e.lastError != nil {
+			t.Fatalf("switches = %v, phase = %s, failures = %d", sw.shas, e.phase, e.consecutiveFail)
+		}
+	})
+	t.Run("resumes a switch a restart cut off", func(t *testing.T) {
+		sw := &rolloutSwitch{}
+		e, store, _ := testEngine(sw, state.State{LastSuccessSha: shaA, LastSeenSha: shaB, AnnouncedSeq: 12}, announced(shaB, 12))
+		if e.phase != state.PhaseWaiting {
+			t.Fatalf("phase before the replay = %s", e.phase)
+		}
+		e.RunOnce(context.Background())
+		if len(sw.shas) != 1 || sw.shas[0] != shaB || store.st.LastSuccessSha != shaB {
+			t.Fatalf("switches = %v, state = %+v", sw.shas, store.st)
+		}
+	})
+	t.Run("naming another commit is refused", func(t *testing.T) {
+		sw := &rolloutSwitch{}
+		e, store, _ := testEngine(sw, state.State{LastSuccessSha: shaA, LastSeenSha: shaA, AnnouncedSeq: 12}, announced(shaB, 12))
+		e.RunOnce(context.Background())
+		if len(sw.shas) != 0 || store.st.LastSeenSha != shaA {
+			t.Fatalf("switches = %v, state = %+v", sw.shas, store.st)
+		}
+	})
 }
 
 func TestAnnouncedIgnoredShaStaysIgnored(t *testing.T) {
-	st := state.State{LastSuccessSha: shaA, LastSeenSha: shaB}
+	st := state.State{LastSuccessSha: shaA, LastSeenSha: shaB, AnnouncedSeq: 3}
 	st.Ignore(shaB, state.PhaseSwitchFailed)
-	e, sw, _, notifier, _ := announcedEngine(t, shaA, st)
-	notifier.pending = []announce.Announcement{{Repo: "whexy/dotfiles", Ref: "master", Sha: shaB, Seq: 3}}
+	sw := &rolloutSwitch{}
+	e, _, _ := testEngine(sw, st, announced(shaB, 3))
+	if e.phase != state.PhaseSwitchFailed {
+		t.Fatalf("phase on start = %s", e.phase)
+	}
 
 	e.RunOnce(context.Background())
 
@@ -148,17 +84,14 @@ func TestAnnouncedIgnoredShaStaysIgnored(t *testing.T) {
 	}
 }
 
-func TestUnhealthyStreamPollsGitHub(t *testing.T) {
-	e, sw, _, notifier, calls := announcedEngine(t, shaB, state.State{LastSuccessSha: shaA, LastSeenSha: shaA})
-	notifier.healthy = false
-
-	wait := e.RunOnce(context.Background())
-
-	if calls.Load() == 0 || len(sw.shas) != 1 || sw.shas[0] != shaB {
-		t.Fatalf("GitHub requests = %d, switches = %v; want the GitHub path", calls.Load(), sw.shas)
-	}
-	if wait > 15*time.Minute {
-		t.Fatalf("wait = %s, want the plain poll interval while unhealthy", wait)
+func TestStartingPhase(t *testing.T) {
+	for want, st := range map[state.Phase]state.State{
+		state.PhaseWaiting:  {},
+		state.PhaseUpToDate: {LastSuccessSha: shaA, LastSeenSha: shaA},
+	} {
+		if e, _, _ := testEngine(&rolloutSwitch{}, st); e.phase != want {
+			t.Errorf("state %+v: phase = %s, want %s", st, e.phase, want)
+		}
 	}
 }
 
@@ -172,7 +105,7 @@ func (blockingClock) Sleep(ctx context.Context, _ time.Duration) bool {
 }
 
 func TestWakeEndsTheWait(t *testing.T) {
-	e, _, _, notifier, _ := announcedEngine(t, shaA, state.State{})
+	e, _, notifier := testEngine(&rolloutSwitch{}, state.State{})
 	e.Clock = blockingClock{}
 	notifier.wake <- struct{}{}
 
@@ -214,15 +147,12 @@ func (s *statusStore) WriteStatus(st state.Status) error {
 }
 
 func TestWaitRefreshesStatus(t *testing.T) {
-	e, _, _, _, _ := announcedEngine(t, shaA, state.State{LastSuccessSha: shaA, LastSeenSha: shaA})
+	e, _, _ := testEngine(&rolloutSwitch{}, state.State{LastSuccessSha: shaA, LastSeenSha: shaA})
 	clock := &steppingClock{now: time.Unix(1000, 0)}
 	store := &statusStore{}
 	e.Clock, e.Store = clock, store
 
-	wait := e.RunOnce(context.Background())
-	if wait < 4*time.Hour {
-		t.Fatalf("wait = %s, want the notified interval", wait)
-	}
+	e.RunOnce(context.Background())
 	cycle := store.written[len(store.written)-1]
 	store.written = nil
 
@@ -243,12 +173,5 @@ func TestWaitRefreshesStatus(t *testing.T) {
 		if !st.UpdatedAt.After(cycle.UpdatedAt) {
 			t.Fatalf("refresh kept updatedAt %s", st.UpdatedAt)
 		}
-	}
-
-	// Without a Notifier, waits refresh the file too.
-	e.Notifier = nil
-	store.written = nil
-	if !e.wait(context.Background(), 5*time.Minute) || len(store.written) != 2 {
-		t.Fatalf("refreshes without a notifier = %d, want 2", len(store.written))
 	}
 }

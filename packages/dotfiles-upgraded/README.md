@@ -1,43 +1,36 @@
 # Auto-upgrade daemon
 
 `dotfiles-upgraded` keeps one host converged on the upstream dotfiles
-repository. CI announces each commit that passes on master, and the daemon
-switches to it as soon as the announcement arrives; it also polls
-`refs/heads/master` over HTTPS, waits for that commit's CI verdict, and runs the
-platform's rebuild command. It never accepts an inbound connection, so it
+repository. CI announces each commit that passes on master, signed with
+ML-DSA, and the daemon runs the platform's rebuild command for it as soon as
+the announcement arrives. It never accepts an inbound connection, so it
 reaches NAT'd laptops, Cloudflare-only hosts, and machines that were asleep
 when a commit landed.
 
-One daemon replaces the three per-platform timers that previously implemented
-scheduling, jitter, locking, and retry separately. Worst-case latency from push
-to convergence drops from about a day to about ten minutes.
+## Trust
 
-## Announcements
-
-Polling GitHub from every host spends GitHub's 60 unauthenticated requests an
-hour per IP, which hosts behind one NAT share. So CI tells the hosts instead:
+Only CI's ML-DSA-87 signature moves a host. A quantum computer can forge
+ed25519 signatures and the classic TLS that GitHub serves, so the daemon
+takes no ed25519 signature and never asks GitHub which commit is current or
+whether CI passed. GitHub only serves the source, and the signature names
+the source tree's hash, which Nix checks.
 
 1. The `announce` step of the push pipeline on master runs after every other
-   step has passed. It signs `{repo, ref, sha, narHash, seq, time}` with an
-   ed25519 key (the Woodpecker secret `rollout_signing_key`) and an ML-DSA-87
-   key (`rollout_mldsa_key`), `seq` being the pipeline number and `narHash`
-   the NAR hash of the commit's source tree, and publishes it with
-   `dotfiles-upgraded announce` to the ntfy topic in `flake.lib.rollout`. The
-   relay runs in the cluster (clusters-work, `docs/ntfy.md`); only the CI
+   step has passed. It signs `{repo, ref, sha, narHash, seq, time}` with the
+   ML-DSA-87 key in the Woodpecker secret `rollout_mldsa_key`, `seq` being the
+   pipeline number and `narHash` the NAR hash of the commit's source tree,
+   which it reads from the commit's own git objects. It publishes the result
+   with `dotfiles-upgraded announce` to the ntfy topic in `flake.lib.rollout`.
+   The relay runs in the cluster (clusters-work, `docs/ntfy.md`); only the CI
    token may publish.
 2. Each daemon holds a stream to the topic (`--notify-url`, with
    `since=latest`, so a host that reconnects gets the newest announcement it
-   missed). It checks the signatures against `--notify-public-key` and
-   `--notify-mldsa-public-key`, the repo and the ref, and switches without
-   asking GitHub, fetching the commit as
+   missed). It checks the signature against `--notify-mldsa-public-key`, the
+   repo and the ref, and switches to
    `github:whexy/dotfiles/<sha>?narHash=<narHash>`. Nix rejects a download
    whose tree does not hash to `narHash`, so the signature covers what the
-   host builds, not only the commit's name.
-
-A daemon takes an announcement that carries a valid signature from a key it
-holds, provided no signature it carries for such a key is invalid. CI signs
-with both keys, and the ed25519 signature keeps its field name, so daemons
-from before ML-DSA still take every announcement.
+   host builds, not only the commit's name. The commit's inputs are pinned by
+   narHash in its `flake.lock`, so they are checked the same way.
 
 The relay is untrusted. It can delay or drop announcements but not forge one,
 and it cannot roll a host back: the daemon takes an announcement only when its
@@ -45,59 +38,41 @@ and it cannot roll a host back: the daemon takes an announcement only when its
 announces a commit only while it is still the tip of master, so a rerun of an
 older pipeline is not announced under a newer number.
 
-### Moving to ML-DSA
-
-ed25519 falls to a quantum computer, and so does the TLS that GitHub, and the
-GitHub path below, rely on. The move takes two commits:
-
-1. Daemons take either signature, and CI signs with both. A daemon from before
-   this commit takes the ed25519 signature; one from after it, either.
-2. Daemons take only ML-DSA and no longer switch on GitHub's word, and CI
-   signs with ML-DSA alone.
-
-Push the second commit only once every host runs the first. A host still on
-an older daemon then rejects every announcement and reaches the second
-commit through its GitHub fallback (6h at most, or 10 minutes once its
-stream is down); that fallback goes away with the second commit.
-
-An announcement signed with both keys is about 7 KiB, past ntfy's default
-4 KiB message limit, so the relay raises `NTFY_MESSAGE_SIZE_LIMIT`
-(clusters-work, `docs/ntfy.md`). Without that, `announce` fails and with it
-the push pipeline, and no host takes the commit by either path.
-
 Announcing is a step of the push pipeline, so a failed announcement fails the
-pipeline. GitHub therefore never reports success on a commit that was not
-announced, and the two paths cannot disagree: the newest announcement is never
-older than a commit the GitHub path switched to.
+pipeline, and the next commit's announcement carries the host past it.
 
-While the stream is up, GitHub is only the fallback for a lost announcement and
-is asked every `--notified-poll-interval` (6h). Once the stream has been down
-for 5 minutes (a relay restart stays under that), the daemon is woken and polls
-every `--poll-interval` until the stream returns. Hosts off the tailnet turn
-announcements off and poll as before.
+An announcement is about 7 KiB, past ntfy's default 4 KiB message limit, so
+the relay raises `NTFY_MESSAGE_SIZE_LIMIT` (clusters-work, `docs/ntfy.md`).
+Without that, `announce` fails and no host hears of the commit.
+
+While the relay cannot be reached, a host stays where it is; it catches up on
+the newest announcement once its stream returns. The relay keeps it for 30
+days, and the nightly update lane announces a commit most days, so a host
+that was off for longer catches up with the next one.
+
+A host whose daemon predates ML-DSA rejects every announcement and catches up
+only through that daemon's own GitHub poll, which a quantum computer can
+forge from 2027-04-03. A host that returns after that date is switched by
+hand to a known commit and its narHash, from the `switch starting` line a
+current host's daemon logged, which names the flake ref it built:
+
+```sh
+nixos-rebuild switch --refresh --flake 'github:whexy/dotfiles/<sha>?narHash=<hash>#<host>'
+```
 
 ## Cycle
 
-An announcement taken since the last tick switches the host and ends the
-cycle, as described above. Otherwise each tick asks GitHub for the tip of the tracked branch, sending the stored
-`ETag` as `If-None-Match`. A `304` or an unchanged SHA ends the cycle without
-further requests. A new SHA is gated on the commit statuses of its push
-pipeline (`ci/woodpecker/push/*`). The cron and manual pipelines report on the
-same commit but run only the update jobs, so their verdict neither rejects nor
-approves it:
-
-- `success` from every push workflow switches the host.
-- `failure` gives up on that SHA immediately.
-- `pending` waits. CI not having finished is not a verdict, so the SHA is
-  retried on later ticks until it resolves, is superseded, or exceeds
-  `--pending-timeout`. A commit with no push status yet counts as pending.
+An announcement switches the host to its commit, unless the host already runs
+it or gave up on it. One at the `seq` last taken is the relay's replay, which
+it sends on every connection: it confirms a host that runs its commit, and
+resumes a switch to it that a restart or reboot cut off.
 
 A failing switch retries with exponential backoff up to `--max-attempts`, then
 the SHA joins a small ignore set. A transient fault and a genuinely broken
 commit are indistinguishable by exit code, so retrying lets transients heal
 while the ignore stops one bad commit from blocking the next one. Ignoring is
-safe because the daemon targets the branch tip rather than a queue: a skipped
-commit is simply superseded.
+safe because CI announces only the branch tip: a skipped commit is simply
+superseded.
 
 The last _successfully applied_ SHA is what gets persisted, never the last one
 seen. A host interrupted mid-switch retries rather than believing it converged.
@@ -115,23 +90,8 @@ only after the rebuild that delivered it has finished. SIGTERM only cancels the
 daemon's context, so a restart that arrives as the lock is released still lets
 it record that rebuild.
 
-## Rate limits
-
-Conditional requests are used whether or not a credential is present.
-Unauthenticated operation is a supported mode, not a degraded fallback. With
-announcements a host makes a request every 6 hours, plus one each time the
-daemon restarts; without them, one every 10 minutes, which several hosts
-behind one address can exhaust.
-Setting `GITHUB_TOKEN` raises the budget to 5000/hr per token and makes
-steady-state `304`s free, which matters when several hosts share one address.
-
-A `403` or `429` backs off using `Retry-After` or `X-RateLimit-Reset` when
-present. An `X-Poll-Interval` header raises the interval floor. Ticks are
-jittered per host so the fleet does not poll in lockstep.
-
-Waits between ticks are measured in wall-clock time. A host that sleeps through
-a deadline polls within a minute of waking, rather than resuming a timer that
-stopped counting while it was suspended.
+Waits are measured in wall-clock time, so a host that sleeps through one acts
+within a minute of waking.
 
 ## State directory
 
@@ -172,28 +132,26 @@ temporary file and renamed, so a crash mid-write cannot truncate them.
 }
 ```
 
-`phase` says what the daemon is doing about `tipSha`, the tip of the tracked
-branch, and `phaseSince` when it started:
+`phase` says what the daemon is doing about `tipSha`, the commit CI last
+announced, and `phaseSince` when it started:
 
 | Phase           | Meaning                                                  |
 | --------------- | -------------------------------------------------------- |
-| `up-to-date`    | the tip is applied                                       |
-| `awaiting-ci`   | the tip has no CI verdict yet                            |
-| `switching`     | a rebuild of the tip is running                          |
+| `waiting`       | no announcement taken since the daemon started           |
+| `up-to-date`    | the announced commit is applied                          |
+| `switching`     | a rebuild of it is running                               |
 | `retrying`      | a rebuild failed; the next attempt starts at `nextCheck` |
-| `check-failed`  | GitHub could not be asked about the tip                  |
-| `ci-failed`     | CI rejected the tip                                      |
-| `ci-timed-out`  | CI stayed pending past `--pending-timeout`               |
 | `switch-failed` | every rebuild attempt failed                             |
 
-The last three ignore the tip, so the host stays where it is until a newer
-commit lands. The reason is persisted with the ignore set, so a restarted
-daemon still reports it.
+`switch-failed` ignores the commit, so the host stays where it is until a
+newer one is announced. The reason is persisted with the ignore set, so a
+restarted daemon still reports it.
 
-`notify` is present when the daemon subscribes to announcements. `lastEventAt` is the last line
+`notify` reports the stream. `lastEventAt` is the last line
 the relay sent, keepalives included (every 45 seconds), so one more than a few
 minutes old with `connected` true means a stalled stream the daemon has yet to
-replace; the daemon replaces one silent for 3 minutes.
+replace; the daemon replaces one silent for 3 minutes. A `connected` that stays
+false means the host hears of no commit.
 
 `nextCheck` is when the daemon next acts, and is null while a rebuild runs.
 `lastCheck` and `nextCheck` change only when the daemon decides something;
@@ -212,8 +170,8 @@ jq . "${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles-upgraded/status.json"
 
 A rising `consecutiveFailures` with a non-null `lastError` is the condition
 worth alerting on. Both are kept in memory and cleared only when the host
-reaches the tip, so a host stranded behind an ignored commit keeps reporting
-the failure that stranded it.
+reaches the announced commit, so a host stranded behind an ignored commit
+keeps reporting the failure that stranded it.
 
 ## Failure reports
 
@@ -263,34 +221,31 @@ match, reports wait in `state.json`.
 
 ## Flags
 
-| Flag                           | Default                 | Meaning                                                      |
-| ------------------------------ | ----------------------- | ------------------------------------------------------------ |
-| `--mode`                       | required                | `nixos`, `darwin`, or `home-manager`                         |
-| `--configuration`              | required                | flake output name, e.g. `mudd` or `wenxuan@mars`             |
-| `--state-dir`                  | required                | directory for the files above                                |
-| `--flake`                      | `github:whexy/dotfiles` | flake reference to switch to                                 |
-| `--repo`                       | `whexy/dotfiles`        | GitHub owner/name for API queries                            |
-| `--ref`                        | `master`                | tracked branch                                               |
-| `--poll-interval`              | `10m`                   | base interval between ref checks                             |
-| `--max-attempts`               | `3`                     | switch attempts before a commit is ignored                   |
-| `--require-ci-pass`            | `true`                  | only switch to commits whose status is success               |
-| `--switch-timeout`             | `6h`                    | hard limit on a single rebuild                               |
-| `--pending-timeout`            | `2h`                    | give up on a commit whose CI stays pending                   |
-| `--failure-webhook`            | none                    | URL to post a commit the host gave up on                     |
-| `--failure-webhook-token-file` | none                    | file holding that webhook's bearer token                     |
-| `--notify-url`                 | none                    | ntfy topic URL carrying CI's announcements                   |
-| `--notify-public-key`          | none                    | base64 ed25519 key announcements may be signed with          |
-| `--notify-mldsa-public-key`    | none                    | comma-separated base64 ML-DSA-87 keys, any of which may sign |
-| `--notified-poll-interval`     | `6h`                    | ref check interval while the stream is healthy               |
+| Flag                           | Default                 | Meaning                                                 |
+| ------------------------------ | ----------------------- | ------------------------------------------------------- |
+| `--mode`                       | required                | `nixos`, `darwin`, or `home-manager`                    |
+| `--configuration`              | required                | flake output name, e.g. `mudd` or `wenxuan@mars`        |
+| `--state-dir`                  | required                | directory for the files above                           |
+| `--notify-url`                 | required                | ntfy topic URL carrying CI's announcements              |
+| `--notify-mldsa-public-key`    | required                | comma-separated base64 ML-DSA-87 keys; any one may sign |
+| `--flake`                      | `github:whexy/dotfiles` | flake reference to switch to                            |
+| `--repo`                       | `whexy/dotfiles`        | owner/name announcements must name                      |
+| `--ref`                        | `master`                | branch announcements must name                          |
+| `--max-attempts`               | `3`                     | switch attempts before a commit is ignored              |
+| `--switch-timeout`             | `6h`                    | hard limit on a single rebuild                          |
+| `--failure-webhook`            | none                    | URL to post a commit the host gave up on                |
+| `--failure-webhook-token-file` | none                    | file holding that webhook's bearer token                |
+| `--exit-after-switch`          | `false`                 | exit after a switch, for a supervisor to restart        |
 
 The mode is configured rather than autodetected, so a misdetection cannot
-switch a host the wrong way. The flake ref is pinned to the gated commit so
-the host builds exactly what CI approved. The rebuild command per mode:
+switch a host the wrong way. The flake ref is pinned to the announced commit
+and its source hash, so the host builds exactly what CI approved. The rebuild
+command per mode:
 
 ```sh
-nixos-rebuild switch --refresh --flake <flake>/<sha>#<configuration>
-darwin-rebuild switch --refresh --flake <flake>/<sha>#<configuration>
-nh home switch <flake>/<sha> --refresh --no-nom -c <configuration> -b backup
+nixos-rebuild switch --refresh --flake '<flake>/<sha>?narHash=<hash>#<configuration>'
+darwin-rebuild switch --refresh --flake '<flake>/<sha>?narHash=<hash>#<configuration>'
+nh home switch '<flake>/<sha>?narHash=<hash>' --refresh --no-nom -c <configuration> -b backup
 ```
 
 `PATH` must contain `git` and Nix. Runtime failures are retried and recorded;
@@ -307,13 +262,11 @@ low CPU and I/O weight. `darwin-rebuild` and an unprivileged user go through
 builds itself; only evaluation stays with the daemon.
 
 `dotfiles-upgraded announce --url <topic URL> --sha <sha> --nar-hash <hash>
---seq <n> [--public-key <key>] [--mldsa-public-keys <keys>]` is the CI side.
-It signs with the ed25519 seed in `ROLLOUT_SIGNING_KEY` when given
-`--public-key`, and with the ML-DSA-87 seed in `ROLLOUT_MLDSA_KEY` when given
-`--mldsa-public-keys` (both base64, 32 bytes), and reads the relay's token
-from `NTFY_ROLLOUT_TOKEN`. It refuses to publish when a seed's key is not the
-one, or among the ones, the hosts verify with, since they would reject what
-it signs.
+--seq <n> --mldsa-public-keys <keys>` is the CI side. It signs with the
+ML-DSA-87 seed (base64, 32 bytes) in `ROLLOUT_MLDSA_KEY` and reads the relay's
+token from `NTFY_ROLLOUT_TOKEN`. It refuses to publish when the seed's key is
+not among the ones the hosts verify with, since they would reject what it
+signs.
 
 ### Rotate the signing key
 

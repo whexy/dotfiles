@@ -365,20 +365,16 @@ copies in git history; rotate the secret too.
 Hosts with `dotfiles.system.autoUpgrade` (or the home's
 `dotfiles.autoUpgrade`) run `dotfiles-upgraded`, which switches them to each
 master commit that passes CI. CI's last passing step on a master push,
-`announce`, signs the commit and publishes it to the ntfy topic in
-`flake.lib.rollout`, on the cluster's tailnet relay. Daemons subscribe and
-switch at once, and poll GitHub only every 6 hours while the stream is up
-(every 10 minutes while it is down), so hosts behind one NAT stay within
-GitHub's unauthenticated rate limit.
+`announce`, signs the commit and its source hash with ML-DSA-87 and publishes
+it to the ntfy topic in `flake.lib.rollout`, on the cluster's tailnet relay.
+Daemons subscribe and switch at once. They take no other word for a commit:
+not ed25519, which a quantum computer forges, and not GitHub, whose TLS it
+forges too. A host that cannot reach the relay stays where it is.
 
-- Woodpecker secrets, push events only: `rollout_signing_key` (the ed25519
-  seed whose public key is `flake.lib.rollout.publicKey`),
-  `rollout_mldsa_key` (the ML-DSA-87 seed whose public key is in
-  `flake.lib.rollout.mldsaPublicKeys`, backed up in
-  `secrets/rollout-mldsa-key.age`) and `ntfy_rollout_token` (the relay's
+- Woodpecker secrets, push events only: `rollout_mldsa_key` (the ML-DSA-87
+  seed whose public key is in `flake.lib.rollout.mldsaPublicKeys`, backed up
+  in `secrets/rollout-mldsa-key.age`) and `ntfy_rollout_token` (the relay's
   publish token, also sealed in clusters-work's `ntfy/ntfy`).
-- Announcements are moving from ed25519 to ML-DSA in two commits; the
-  README's "Moving to ML-DSA" says in which order they ship.
 - `checks/bot-update-rollout` holds the step's place in the pipeline.
 - `status.json` reports the stream under `notify`.
 
