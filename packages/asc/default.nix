@@ -7,16 +7,16 @@ let
 in
 pkgs.buildGo127Module (finalAttrs: {
   pname = "asc";
-  version = "7.12.0";
+  version = "7.13.0";
 
   src = pkgs.fetchFromGitHub {
     owner = "rorkai";
     repo = "App-Store-Connect-CLI";
     tag = finalAttrs.version;
-    hash = "sha256-rKJmyQQ0W20ZsEiDk1zWJM/on3wyjC+f8azsuGcOxfk=";
+    hash = "sha256-4Tip2GxNjlTgr2GO+s0t1XB6VvflcMABOHpUq5BNiug=";
   };
 
-  vendorHash = "sha256-OS0oygHuYa6n9vRkvo9IP6IuXHyZske+yH3nUA5ee48=";
+  vendorHash = "sha256-0ufKZ0j8MmInUuu09ioR9KHAQG7dB38ZA4OJltO4Kcw=";
 
   subPackages = [ "." ];
 
