@@ -6,8 +6,19 @@
   flake,
   config,
   lib,
+  pkgs,
   ...
 }:
+let
+  # Runs the command it is given, if any, so launchd can prepend it to the
+  # agent's program.
+  clearStaleGeneration = pkgs.writeShellScript "agenix-clear-stale-generation" ''
+    generation=$(${pkgs.coreutils}/bin/basename "$(${pkgs.coreutils}/bin/readlink "${config.age.secretsDir}")" 2>/dev/null) || true
+    case $generation in "" | *[!0-9]*) generation=0 ;; esac
+    ${pkgs.coreutils}/bin/rm -rf "${config.age.secretsMountPoint}/$((generation + 1))"
+    if [ "$#" -gt 0 ]; then exec "$@"; fi
+  '';
+in
 {
   imports = [
     inputs.agenix.homeManagerModules.default
@@ -40,4 +51,14 @@
   # only after a failed run keeps the retry; activation and login still
   # start it.
   launchd.agents.activate-agenix.config.KeepAlive = lib.mkForce { SuccessfulExit = false; };
+
+  # agenix decrypts into generation <current + 1>, each file to a 0400 .tmp
+  # before moving it into place. A run killed in between leaves that .tmp,
+  # and every later run picks the same generation and fails to open it, so
+  # the secrets stop updating until the folder is removed. That generation is
+  # never the live one, so clear it before each run.
+  launchd.agents.activate-agenix.config.ProgramArguments = lib.mkBefore [ "${clearStaleGeneration}" ];
+  systemd.user.services.agenix = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
+    Service.ExecStartPre = "${clearStaleGeneration}";
+  };
 }
