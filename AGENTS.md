@@ -439,18 +439,23 @@ token (`cf accounts tokens roll`, signed in as itself) keeps its permissions.
 
 ## clusters-work agenix key
 
-The `dev` and `dev-lite` caps decrypt clusters-work's agenix dev key
-(`dotfiles.tooling.clustersWorkKey`), `secrets/clusters-work-devkey-pq.age`,
-to `clusters-work-devkey-pq` in the home's agenix directory. It is an
-`age-keygen -pq` identity and a recipient of every file there; that
-repository's dev shell passes it to its `agenix`, so editing its secrets
+The `dev` and `dev-lite` caps decrypt clusters-work's two agenix identities
+(`dotfiles.tooling.clustersWorkKey`) into the home's agenix directory. That
+repository's dev shell passes both to its `agenix`, so editing its secrets
 needs nothing else.
 
-The offline homes, which have no post-quantum key, do not have it. This file
-is the key's only copy: the files encrypted to that key alone (the Sealed
-Secrets controller keys, the Authelia client secret and the Terraform state
-access) are lost with it. It is that repository's key, so rotating it means
-rekeying there first.
+- `secrets/clusters-work-devkey.age`, to `clusters-work-devkey`: the classic
+  dev key, an OpenSSH-format ed25519 private key (age rejects PKCS#8). Its
+  files that nodes also decrypt are encrypted to it.
+- `secrets/clusters-work-devkey-pq.age`, to `clusters-work-devkey-pq`: an
+  `age-keygen -pq` identity, the only recipient of its dev-key-only files
+  (the Sealed Secrets controller keys, the Authelia client secret and the
+  Terraform state access).
+
+The offline homes, which have no post-quantum key, have neither. Each file
+is its key's only copy: the files encrypted to that key alone are
+lost with it. They are that repository's keys, so rotating one means rekeying
+there first, and the classic one leaves only once no file there names it.
 
 ## AWS CLI
 
