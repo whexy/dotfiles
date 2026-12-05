@@ -288,12 +288,12 @@ two sources for one name.
 agenix secrets live in `secrets/`, encrypted to the post-quantum key of each
 machine that needs them; `secrets/secrets.nix` lists each file's recipients.
 Activation makes the key with `age-keygen -pq` whenever it is missing, and
-`age.identityPaths` tries it first: `/etc/agenix/key.txt` decrypts system
-secrets (`age.secrets` in NixOS and nix-darwin), and `~/.config/age/key.txt`
-a home's, root homes included. Each recipient is the `key.pub` beside it.
-Machines still hold the classic keys the files were encrypted to before
-(`/etc/ssh/ssh_host_ed25519_key`, `~/.ssh/agenix_ed25519`), but no file names
-them.
+it is the only entry in `age.identityPaths`: `/etc/agenix/key.txt` decrypts
+system secrets (`age.secrets` in NixOS and nix-darwin), and
+`~/.config/age/key.txt` a home's, root homes included. Each recipient is the
+`key.pub` beside it. The classic keys the files were once encrypted to
+(`/etc/ssh/ssh_host_ed25519_key`, `~/.ssh/agenix_ed25519`) may still be on
+machines, but agenix no longer reads them.
 
 Each machine's recipient is `secrets/keys/<name>.pub`, its `key.pub` copied
 from the machine, named as in `secrets.nix`'s groups (`mudd`, `whexy@mudd`).

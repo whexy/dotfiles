@@ -52,5 +52,10 @@ in
     xcodes.enable = lib.mkEnableOption "the Xcodes app for installing and switching Xcode versions (macOS)";
   };
 
-  config = lib.mkIf cfg.timezone.enable { time.timeZone = "America/Chicago"; };
+  config = lib.mkMerge [
+    # Every secret is encrypted to post-quantum recipients only, so agenix's
+    # default, the SSH host keys, has nothing to open.
+    { age.identityPaths = [ config.age.key.path ]; }
+    (lib.mkIf cfg.timezone.enable { time.timeZone = "America/Chicago"; })
+  ];
 }

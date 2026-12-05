@@ -26,32 +26,7 @@ host wherever AGENTS.md lists hosts for a feature it shares (video editing,
 iPhone automation), and to `docs/src/data/hosts.ts`. CI evaluates only one of
 several hosts whose `hosts/<name>` trees are identical.
 
-## 2. Mac: make its two keys
-
-```sh
-sudo ssh-keygen -A
-ssh-keygen -t ed25519 -N "" -f ~/.ssh/agenix_ed25519
-cat /etc/ssh/ssh_host_ed25519_key.pub ~/.ssh/agenix_ed25519.pub
-```
-
-Send back only these two `.pub` lines. A private key pasted into a chat is
-leaked: delete it and generate a new one.
-
-## 3. Repo: add the recipients, rekey, push
-
-In `secrets/secrets.nix`, add the host key to `hosts` as `<name>` and the
-agenix key to `users` as `"whexy@<name>"`. The recipient groups are built
-from those two sets. Rekey and push with the host:
-
-```sh
-cd secrets && agenix -r -i ~/.ssh/agenix_ed25519
-```
-
-This must be on master before step 9. The updater follows master, and a first
-switch from a master without this host's auto-upgrade turns the updater off
-for good, with no error.
-
-## 4. Mac: install Homebrew
+## 2. Mac: install Homebrew
 
 nix-darwin's Homebrew module stops activation when Homebrew is missing.
 Homebrew's installer also installs the Command Line Tools, which give the Mac
@@ -61,7 +36,7 @@ a real `git`; Nix needs it to fetch the flake's `git+https` input.
 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
 ```
 
-## 5. Mac: install upstream Nix
+## 3. Mac: install upstream Nix
 
 nix-darwin manages the Nix daemon itself and refuses to activate next to
 Determinate Nix. If `/usr/local/bin/determinate-nixd` exists, remove that Nix
@@ -75,6 +50,41 @@ sudo sh /tmp/nix-installer.sh install --no-confirm
 ```
 
 This Nix has flakes off, so the commands below turn them on.
+
+## 4. Mac: make its two keys
+
+Each key is an `age-keygen -pq` identity, which needs age 1.3 or later, from
+nixpkgs. Activation would make the same files, but the first switch needs
+them in the secrets already:
+
+```sh
+keygen=$(/nix/var/nix/profiles/default/bin/nix --extra-experimental-features 'nix-command flakes' \
+  build --no-link --print-out-paths nixpkgs#age)/bin/age-keygen
+sudo sh -c "umask 077; mkdir -p /etc/agenix && chmod 755 /etc/agenix &&
+  $keygen -pq -o /etc/agenix/key.txt && $keygen -y /etc/agenix/key.txt > /etc/agenix/key.pub &&
+  chmod 644 /etc/agenix/key.pub"
+(umask 077; mkdir -p ~/.config/age && "$keygen" -pq -o ~/.config/age/key.txt &&
+  "$keygen" -y ~/.config/age/key.txt > ~/.config/age/key.pub && chmod 644 ~/.config/age/key.pub)
+cat /etc/agenix/key.pub ~/.config/age/key.pub
+```
+
+Send back only these two `age1pq1` lines. A private key pasted into a chat is
+leaked: delete it and generate a new one.
+
+## 5. Repo: add the recipients, rekey, push
+
+Save the host key as `secrets/keys/<name>.pub` and the home key as
+`secrets/keys/whexy@<name>.pub`, then add `<name>` to `hosts` and
+`"whexy@<name>"` to `users` in `secrets/secrets.nix`. The recipient groups are
+built from those two sets. Rekey and push with the host:
+
+```sh
+cd secrets && agenix -r -i ~/.config/age/key.txt
+```
+
+This must be on master before step 9. The updater follows master, and a first
+switch from a master without this host's auto-upgrade turns the updater off
+for good, with no error.
 
 ## 6. Mac: check the network
 
@@ -192,7 +202,7 @@ permissions, not the app's. When it never switches, see
   addresses (macOS Local Network privacy blocks it). Use `/usr/bin/ssh`.
 - Ask for the login password through a secret prompt, and pass it to
   `sudo -S` from that file. Homebrew's installer cannot take a password over
-  SSH, so have the person run step 4 at the Mac.
+  SSH, so have the person run step 2 at the Mac.
 - Run steps 8 and 9 detached (`sudo -b nohup bash -c '… > log 2>&1'`): a
   closed SSH session kills a foreground build. Report progress every few
   minutes instead of waiting in silence.
