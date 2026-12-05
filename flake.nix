@@ -4,10 +4,20 @@
   nixConfig = {
     extra-substituters = [
       "https://cache.numtide.com?priority=40"
+      "https://nix-community.cachix.org"
+      "https://niri.cachix.org"
+      "https://vicinae.cachix.org"
+      "https://pwndbg.cachix.org"
+      "https://whexy.cachix.org"
       "https://whexy-t3code.cachix.org"
     ];
     extra-trusted-public-keys = [
       "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g="
+      "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
+      "niri.cachix.org-1:Wv0OmO7PsuocRKzfDoJ3mulSl7Z6oezYhGhR+3W2964="
+      "vicinae.cachix.org-1:1kDrfienkGHPYbkpNj1mWTr7Fm1+zcenzgTizIcI3oc="
+      "pwndbg.cachix.org-1:HhtIpP7j73SnuzLgobqqa8LVTng5Qi36sQtNt79cD3k="
+      "whexy.cachix.org-1:XzmCWs+qh3vMtB4p1joLM+ajn5z/UYgZOyxykzEDV2o="
       "whexy-t3code.cachix.org-1:/pDSZMaQ8YHPw/og8nsuwxiYCAAcRB8JYEcmNd2Czyg="
     ];
   };
@@ -78,14 +88,14 @@
     };
 
     # Deliberately not following our nixpkgs. Extension store paths are keyed
-    # on this flake's own nixpkgs, so the local npm builds rerun only when
-    # this input moves, not with every nixpkgs update.
+    # on this flake's own nixpkgs, so overriding it guarantees a local npm
+    # build; matching upstream at least makes vicinae.cachix.org reachable.
     vicinae-extensions.url = "github:vicinaehq/extensions";
 
     # Pinned to the release REA's recorded-crash adapter is verified against,
     # which also reads this input's venv. Not following our nixpkgs, for the
-    # same reason as vicinae-extensions: its uv2nix environment, about 130
-    # local builds with unicorn's among them, reruns only when this pin moves.
+    # same reason as vicinae-extensions: its uv2nix environment then comes
+    # prebuilt from pwndbg.cachix.org.
     pwndbg.url = "github:pwndbg/pwndbg/2026.09.15";
 
     # whexy/t3code's T3 server (packages/t3code-fork), which every host runs.
