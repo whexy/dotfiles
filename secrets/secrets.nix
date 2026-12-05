@@ -156,11 +156,9 @@ in
   # clusters-work's Terraform runs.
   "cloudflare-terraform-token.age".publicKeys = toPq { inherit (users) "whexy@mudd"; };
   # Homes that enable tooling.clustersWorkKey: the dev and dev-lite homes.
-  # clusters-work's agenix identities, each's only escrow: the classic dev
-  # key (an OpenSSH ed25519 private key), which its node secrets still name,
-  # and the post-quantum one (age-keygen -pq) of its dev-key-only files.
+  # clusters-work's agenix identity (an OpenSSH ed25519 private key), its
+  # only escrow.
   "clusters-work-devkey.age".publicKeys = toPq devUsers;
-  "clusters-work-devkey-pq.age".publicKeys = toPq devUsers;
   # Homes that enable tooling.aws: the dev and dev-lite homes.
   "aws-credentials.age".publicKeys = toPq devUsers;
   # The Atuin module decrypts these during activation, not via age.secrets.
