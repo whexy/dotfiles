@@ -1,70 +1,69 @@
 # Recipients for the agenix CLI; no Nix config imports this file.
 let
-  # /etc/ssh/ssh_host_ed25519_key.pub, which NixOS and nix-darwin decrypt
-  # system secrets with.
-  hosts = {
-    chicago = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJKDW6JzkLOjhvWBBhFiZqMxeRW706rS2XNdgEFeXjVA";
-    deimos = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEX+M4F9kvZeY0HL6nZ+pdzxmH2eUK3mrNHsWUNQhW0N";
-    ellison = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGmKjt3NKyjfZ0wWugesDqfxGrDo6GK1i5g8NXttpvkF";
-    golf = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMLXuOJLk3WydJQdeb6LDj+vfQ+G2kUdQoI6C/ABOv58";
-    mudd = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHweAJnGQrHf/t2EOAavCKDZtsjg4Q/Zt1V1PsquukPY";
-    neith = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILQIARHRd1ViGxJdYPkJ7isZXOD+S2j3ItQTXKarDOc6";
-    phobos = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGbhWOqXDEtfysEd61b8XX/Wr6Ven5G4OrE9Oecz74kz";
-    seeley = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN4F2FWDUC2Hbm0j8ea8Uria2Vs5ELYeKbQ4GiLqxaiE";
-    sheridan = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL2VhPwM8AFgc6T15gH7v+D2ZS4srKao5jOhdP6qeWbQ";
-    wsl = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK+7HM6BBfFS6Mv/fYYoTzLzd6PHL/gtKmPAeQoXZbxj";
-    zoozve = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIENXsMYiQGTdDoLena08gPfUEkYSd3GLCvAXBE/XEYDC";
-  };
+  # Groups are attribute sets so that `//` merges them without duplicates and
+  # removeAttrs subtracts from them.
+  members =
+    names:
+    builtins.listToAttrs (
+      map (name: {
+        inherit name;
+        value = name;
+      }) names
+    );
 
-  # ~/.ssh/agenix_ed25519.pub of each non-root Home Manager user, generated on
-  # that machine: the user cannot read the host key.
-  users = {
-    "wenxuan@mars" = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMQzevRGCONPhEjcZlbH5DiTriJ5WyqWoXsFOHoYzk0o";
-    "wenxuan@venus" =
-      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMwznMOaovDAHAi2vU4cfbx4uwmuqR9pmcYA0Ve1Ab9f";
-    "whexy@chicago" =
-      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN8J4tuNzSqYYuWv+vGmmvgfjUhSO1T+WJnCWkpVvZc4";
-    "whexy@deimos" = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN3YA2Vx5EYRn2vuSid5G/BzDfK3wULoXFWf4Efd/JJU";
-    "whexy@ellison" =
-      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIETKJhd4OHRakgkAbntRTvt/4cj2oDBKKhLh55gvme/a";
-    "whexy@golf" = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIcZv8ImlFl7aNuRHzMiROXxkgh3D/cG2VlFF/F/dUuK";
-    "whexy@mudd" = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKc9WtUCHV8+FQJTvQPmrsMzN/bpRU3VG6szPOs78pl0";
-    "whexy@neith" = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIgWbExsQ8bBnENvE0qWKZdqIi1Ly/B4nbwoTSTGNHET";
-    "whexy@phobos" = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEH1m2rQSOQYLXTTT2QCkAniCSoSW09EIGB1zkfweClT";
-    "whexy@seeley" = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINEV9+rq4pni+ACHe0hRX10z8eCWaLTYPWxHMjv/axnI";
-    "whexy@sheridan" =
-      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIE7F43UkfH7I8FMwMQqjA5YPcJ2TyQMufq2Py7d7Foml";
-    "whexy@wsl" = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBH3ie0J1FTRKMMyHYe4onCahqOIV+Thb9iGYvztfbwf";
-    "whexy@zoozve" = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPzpSG9crdyeU1CGCpO20NlG7W2SRUYOI3QSZd3lj1As";
-  };
+  # NixOS and nix-darwin hosts, which decrypt system secrets with
+  # /etc/agenix/key.txt.
+  hosts = members [
+    "chicago"
+    "deimos"
+    "ellison"
+    "golf"
+    "mudd"
+    "neith"
+    "phobos"
+    "sheridan"
+    "wsl"
+    "zoozve"
+  ];
 
-  # Root homes decrypt with their machine's host key.
-  roots = {
-    "root@b3srv0" = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKv4HiGCUjZM6nxz/M09o+weKfVqhx6NZAvOUEurXE0o";
-    "root@proxmox" = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIG1F40J8KZa6PZOfBPQdaFWmTZLsvEqQJSUwo4MCeame";
-  };
+  # Home Manager users, which decrypt with ~/.config/age/key.txt.
+  users = members [
+    "wenxuan@mars"
+    "wenxuan@venus"
+    "whexy@chicago"
+    "whexy@deimos"
+    "whexy@ellison"
+    "whexy@golf"
+    "whexy@mudd"
+    "whexy@neith"
+    "whexy@phobos"
+    "whexy@sheridan"
+    "whexy@wsl"
+    "whexy@zoozve"
+  ];
+
+  roots = members [
+    "root@b3srv0"
+    "root@proxmox"
+  ];
 
   # Editors decrypt every file, which `agenix -r` needs to rekey from them.
   editors = {
     inherit (users) "whexy@mudd" "whexy@sheridan";
   };
-  to = group: builtins.attrValues (group // editors);
 
-  # A file switches to post-quantum recipients by taking `toPq` of the same
-  # group. keys/<name>.pub is the key.pub beside that machine's identity
+  # keys/<name>.pub is the key.pub beside that machine's identity
   # (/etc/agenix for a host, ~/.config/age for a home), read from the machine,
   # so a member without one fails evaluation instead of being left out.
   pq = name: builtins.replaceStrings [ "\n" ] [ "" ] (builtins.readFile (./keys + "/${name}.pub"));
-  # Offline when the files began to switch. Each rejoins a file once its key is
-  # in keys/ and the file is rekeyed.
+  # Machines without a post-quantum key, which get no file. Each rejoins its
+  # files once its key is in keys/ and they are rekeyed.
   offline = [
     "ellison"
     "golf"
     "root@proxmox"
-    "seeley"
     "whexy@ellison"
     "whexy@golf"
-    "whexy@seeley"
     "whexy@wsl"
     "wsl"
   ];
@@ -160,7 +159,7 @@ in
   # clusters-work's agenix identities, each's only escrow: the classic dev
   # key (an OpenSSH ed25519 private key), which its node secrets still name,
   # and the post-quantum one (age-keygen -pq) of its dev-key-only files.
-  "clusters-work-devkey.age".publicKeys = to devUsers;
+  "clusters-work-devkey.age".publicKeys = toPq devUsers;
   "clusters-work-devkey-pq.age".publicKeys = toPq devUsers;
   # Homes that enable tooling.aws: the dev and dev-lite homes.
   "aws-credentials.age".publicKeys = toPq devUsers;

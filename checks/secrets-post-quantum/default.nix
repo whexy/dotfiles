@@ -1,30 +1,30 @@
-# The post-quantum ratchet over secrets/post-quantum.nix: every file listed
-# there names only age1pq1 or age1tagpq1 recipients in secrets.nix and holds
-# exactly that many post-quantum stanzas, and every file whose recipients are
-# all post-quantum is listed.
+# Every age file in secrets/ is listed in secrets.nix, names only age1pq1 or
+# age1tagpq1 recipients there, and holds exactly that many post-quantum
+# stanzas. An unlisted file fails too, since nothing else would check it.
 { pkgs, perSystem, ... }:
 let
   inherit (pkgs) lib;
-  rules = import ../../secrets/secrets.nix;
-  migrated = import ../../secrets/post-quantum.nix;
+  dir = ../../secrets;
+  rules = import (dir + "/secrets.nix");
+  files = lib.attrNames (
+    lib.filterAttrs (name: type: type == "regular" && lib.hasSuffix ".age" name) (builtins.readDir dir)
+  );
 
   isPq = key: lib.hasPrefix "age1pq1" key || lib.hasPrefix "age1tagpq1" key;
-  allPq = name: lib.all isPq rules.${name}.publicKeys;
+  classic = name: lib.filter (key: !isPq key) rules.${name}.publicKeys;
 
   problems =
-    map (name: "${name} is listed but not in secrets.nix") (
-      lib.filter (name: !(rules ? ${name})) migrated
+    map (name: "${name} is not in secrets.nix") (lib.filter (name: !(rules ? ${name})) files)
+    ++ map (name: "${name} is in secrets.nix but not in secrets/") (
+      lib.filter (name: !(lib.elem name files)) (lib.attrNames rules)
     )
-    ++ map (name: "${name} is listed but secrets.nix gives it classic recipients") (
-      lib.filter (name: rules ? ${name} && !allPq name) migrated
-    )
-    ++ map (name: "${name} has only post-quantum recipients; list it in post-quantum.nix") (
-      lib.filter (name: allPq name && !(lib.elem name migrated)) (lib.attrNames rules)
+    ++ map (name: "${name} has classic recipients in secrets.nix: ${toString (classic name)}") (
+      lib.filter (name: classic name != [ ]) (lib.attrNames rules)
     );
 
-  checked = lib.filter (name: rules ? ${name}) migrated;
+  checked = lib.filter (name: rules ? ${name}) files;
   args = lib.concatMap (name: [
-    "${../../secrets + "/${name}"}"
+    "${dir + "/${name}"}"
     (toString (lib.length rules.${name}.publicKeys))
   ]) checked;
 in
