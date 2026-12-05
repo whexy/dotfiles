@@ -165,6 +165,8 @@ steps:
       <<: *ci_cache
       ROLLOUT_SIGNING_KEY:
         from_secret: rollout_signing_key
+      ROLLOUT_MLDSA_KEY:
+        from_secret: rollout_mldsa_key
       NTFY_ROLLOUT_TOKEN:
         from_secret: ntfy_rollout_token
     commands:
@@ -176,15 +178,19 @@ steps:
         fi
         # ci/check.sh recorded these, so this Pod evaluates nothing; the
         # program's check put it in the CI cache.
-        read -r topic public_key upgraded <"$(git rev-parse --git-dir)/ci-rollout"
+        read -r topic public_key mldsa_keys upgraded <"$(git rev-parse --git-dir)/ci-rollout"
+        # Hosts pin their fetch of the commit to this hash, taken from the
+        # commit's own git objects rather than from GitHub.
+        nar_hash=$(nix eval --raw --expr "(builtins.fetchTree { type = \"git\"; url = \"file://$PWD\"; rev = \"$CI_COMMIT_SHA\"; shallow = true; }).narHash")
         # A new Pod's first connections are refused for a moment.
         for attempt in $(seq 20); do
           curl -fs -o /dev/null --max-time 2 http://ntfy.ntfy.svc.cluster.local/v1/health && break
           sleep 0.5
         done
         nix shell "$upgraded" -c dotfiles-upgraded announce \
-          --url "http://ntfy.ntfy.svc.cluster.local/$topic" --public-key "$public_key" \
-          --sha "$CI_COMMIT_SHA" --seq "$CI_PIPELINE_NUMBER"
+          --url "http://ntfy.ntfy.svc.cluster.local/$topic" \
+          --public-key "$public_key" --mldsa-public-keys "$mldsa_keys" \
+          --sha "$CI_COMMIT_SHA" --nar-hash "$nar_hash" --seq "$CI_PIPELINE_NUMBER"
   # Report a failure on master to the T3 Code task that repairs it (see
   # AGENTS.md). It depends on every other step, so it runs last and a failure
   # in any of them reaches this one. Should the task not take the report, the

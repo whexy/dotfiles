@@ -372,9 +372,13 @@ switch at once, and poll GitHub only every 6 hours while the stream is up
 GitHub's unauthenticated rate limit.
 
 - Woodpecker secrets, push events only: `rollout_signing_key` (the ed25519
-  seed whose public key is `flake.lib.rollout.publicKey`) and
-  `ntfy_rollout_token` (the relay's publish token, also sealed in
-  clusters-work's `ntfy/ntfy`).
+  seed whose public key is `flake.lib.rollout.publicKey`),
+  `rollout_mldsa_key` (the ML-DSA-87 seed whose public key is in
+  `flake.lib.rollout.mldsaPublicKeys`, backed up in
+  `secrets/rollout-mldsa-key.age`) and `ntfy_rollout_token` (the relay's
+  publish token, also sealed in clusters-work's `ntfy/ntfy`).
+- Announcements are moving from ed25519 to ML-DSA in two commits; the
+  README's "Moving to ML-DSA" says in which order they ship.
 - `checks/bot-update-rollout` holds the step's place in the pipeline.
 - `status.json` reports the stream under `notify`.
 

@@ -30,9 +30,10 @@ type Refs interface {
 	CombinedStatus(ctx context.Context, sha string) (github.CIState, error)
 }
 
-// Switcher applies a commit to this host.
+// Switcher applies a commit to this host, from the source tree narHash names
+// when it is not empty.
 type Switcher interface {
-	Switch(ctx context.Context, sha string) error
+	Switch(ctx context.Context, sha, narHash string) error
 }
 
 // Notifier delivers CI's signed announcements of commits that passed.
@@ -319,7 +320,7 @@ func (e *Engine) cycle(ctx context.Context) time.Duration {
 		}
 	}
 
-	e.attemptSwitch(ctx, sha)
+	e.attemptSwitch(ctx, sha, "")
 	return e.nextInterval()
 }
 
@@ -362,7 +363,7 @@ func (e *Engine) applyAnnouncement(ctx context.Context, a announce.Announcement)
 		e.setPhase(e.st.IgnoreReasons[a.Sha])
 		return e.nextInterval()
 	}
-	e.attemptSwitch(ctx, a.Sha)
+	e.attemptSwitch(ctx, a.Sha, a.NarHash)
 	return e.nextInterval()
 }
 
@@ -370,7 +371,7 @@ func (e *Engine) applyAnnouncement(ctx context.Context, a announce.Announcement)
 // the SHA. A transient fault and a genuinely broken commit are indistinguishable
 // by exit code, so retrying first lets transients heal while the ignore keeps a
 // bad commit from blocking the next one.
-func (e *Engine) attemptSwitch(ctx context.Context, sha string) {
+func (e *Engine) attemptSwitch(ctx context.Context, sha, narHash string) {
 	attempts := e.Config.MaxAttempts
 	if attempts < 1 {
 		attempts = 1
@@ -380,7 +381,7 @@ func (e *Engine) attemptSwitch(ctx context.Context, sha string) {
 	for attempt := 1; attempt <= attempts; attempt++ {
 		e.setPhase(state.PhaseSwitching)
 		e.writeStatus(nil)
-		err = e.Switcher.Switch(ctx, sha)
+		err = e.Switcher.Switch(ctx, sha, narHash)
 		if err == nil {
 			now := e.Clock.Now()
 			e.st.LastSuccessSha = sha

@@ -25,10 +25,11 @@ type rolloutClock struct{}
 func (rolloutClock) Now() time.Time                            { return time.Unix(100, 0) }
 func (rolloutClock) Sleep(context.Context, time.Duration) bool { return false }
 
-type rolloutSwitch struct{ shas []string }
+type rolloutSwitch struct{ shas, narHashes []string }
 
-func (s *rolloutSwitch) Switch(_ context.Context, sha string) error {
+func (s *rolloutSwitch) Switch(_ context.Context, sha, narHash string) error {
 	s.shas = append(s.shas, sha)
+	s.narHashes = append(s.narHashes, narHash)
 	return nil
 }
 

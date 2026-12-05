@@ -3,7 +3,8 @@
 // by polling GitHub, and runs the platform's rebuild command.
 //
 // `dotfiles-upgraded announce` is the CI side: it signs and publishes the
-// announcement of a passing commit.
+// announcement of a passing commit. `dotfiles-upgraded keygen` makes CI's
+// ML-DSA key.
 package main
 
 import (
@@ -27,8 +28,13 @@ import (
 
 func main() {
 	command := run
-	if len(os.Args) > 1 && os.Args[1] == "announce" {
-		command = runAnnounce
+	if len(os.Args) > 1 {
+		switch os.Args[1] {
+		case "announce":
+			command = runAnnounce
+		case "keygen":
+			command = runKeygen
+		}
 	}
 	if err := command(); err != nil {
 		fmt.Fprintln(os.Stderr, "dotfiles-upgraded: "+err.Error())
@@ -53,6 +59,7 @@ type options struct {
 	webhookToken    string
 	notifyURL       string
 	notifyPublicKey string
+	notifyMLDSAKeys string
 	notifiedPoll    time.Duration
 }
 
@@ -72,7 +79,8 @@ func run() error {
 	flag.StringVar(&opt.failureWebhook, "failure-webhook", "", "URL to POST a commit this host gave up switching to")
 	flag.StringVar(&opt.webhookToken, "failure-webhook-token-file", "", "file holding the failure webhook's bearer token")
 	flag.StringVar(&opt.notifyURL, "notify-url", "", "ntfy topic URL carrying CI's announcements; empty polls GitHub only")
-	flag.StringVar(&opt.notifyPublicKey, "notify-public-key", "", "base64 ed25519 key announcements must be signed with")
+	flag.StringVar(&opt.notifyPublicKey, "notify-public-key", "", "base64 ed25519 key announcements may be signed with")
+	flag.StringVar(&opt.notifyMLDSAKeys, "notify-mldsa-public-key", "", "comma-separated base64 ML-DSA-87 keys announcements may be signed with")
 	flag.DurationVar(&opt.notifiedPoll, "notified-poll-interval", 6*time.Hour, "interval between ref checks while the announcement stream is healthy")
 	flag.BoolVar(&opt.exitAfterSwitch, "exit-after-switch", false, "exit after a successful switch so a stable supervisor can reload the active binary")
 	flag.Parse()
@@ -97,13 +105,21 @@ func run() error {
 		return fmt.Errorf("--max-attempts must be at least 1")
 	}
 
-	var notifyKey []byte
+	var verifier announce.Verifier
 	if opt.notifyURL != "" {
-		key, err := announce.ParsePublicKey(opt.notifyPublicKey)
-		if err != nil {
-			return fmt.Errorf("--notify-public-key: %w", err)
+		if opt.notifyPublicKey == "" && opt.notifyMLDSAKeys == "" {
+			return fmt.Errorf("--notify-url needs --notify-public-key or --notify-mldsa-public-key")
 		}
-		notifyKey = key
+		if opt.notifyPublicKey != "" {
+			if verifier.Ed25519, err = announce.ParsePublicKey(opt.notifyPublicKey); err != nil {
+				return fmt.Errorf("--notify-public-key: %w", err)
+			}
+		}
+		if opt.notifyMLDSAKeys != "" {
+			if verifier.MLDSA, err = announce.ParseMLDSAPublicKeys(opt.notifyMLDSAKeys); err != nil {
+				return fmt.Errorf("--notify-mldsa-public-key: %w", err)
+			}
+		}
 	}
 
 	log := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelInfo}))
@@ -152,7 +168,7 @@ func run() error {
 	defer stop()
 
 	if opt.notifyURL != "" {
-		sub := announce.NewSubscriber(opt.notifyURL, notifyKey, opt.repo, opt.ref, log)
+		sub := announce.NewSubscriber(opt.notifyURL, verifier, opt.repo, opt.ref, log)
 		eng.Notifier = sub
 		go sub.Run(ctx)
 	}
@@ -175,7 +191,7 @@ func run() error {
 }
 
 // runAnnounce signs the announcement of a commit that passed CI and publishes
-// it. The signing key and the relay's token arrive in the environment, which
+// it. The signing keys and the relay's token arrive in the environment, which
 // is how Woodpecker hands a step its secrets.
 func runAnnounce() error {
 	fs := flag.NewFlagSet("announce", flag.ExitOnError)
@@ -183,18 +199,27 @@ func runAnnounce() error {
 	repo := fs.String("repo", "whexy/dotfiles", "GitHub owner/name the commit belongs to")
 	ref := fs.String("ref", "master", "branch the commit is the tip of")
 	sha := fs.String("sha", "", "commit that passed CI (required)")
+	narHash := fs.String("nar-hash", "", "NAR hash of the commit's source tree, which hosts pin their fetch to")
 	seq := fs.Int64("seq", 0, "CI pipeline number, which orders announcements (required)")
-	publicKey := fs.String("public-key", "", "base64 ed25519 key hosts verify with; refuses to publish when the signing key does not match it")
+	publicKey := fs.String("public-key", "", "base64 ed25519 key hosts verify with; signs with ROLLOUT_SIGNING_KEY, which must match it")
+	mldsaKeys := fs.String("mldsa-public-keys", "", "comma-separated base64 ML-DSA-87 keys hosts verify with; signs with ROLLOUT_MLDSA_KEY, which must match one")
 	fs.Parse(os.Args[2:])
 	if *url == "" || *sha == "" || *seq <= 0 {
 		return fmt.Errorf("announce needs --url, --sha and a positive --seq")
 	}
-
-	key, err := announce.ParsePrivateKey(os.Getenv("ROLLOUT_SIGNING_KEY"))
-	if err != nil {
-		return fmt.Errorf("ROLLOUT_SIGNING_KEY: %w", err)
+	if *publicKey == "" && *mldsaKeys == "" {
+		return fmt.Errorf("announce needs --public-key or --mldsa-public-keys")
 	}
+
+	// A key is required exactly when hosts are given its public half, so CI
+	// cannot drop a signature the fleet still expects, nor sign with a key
+	// no host holds.
+	var signer announce.Signer
 	if *publicKey != "" {
+		key, err := announce.ParsePrivateKey(os.Getenv("ROLLOUT_SIGNING_KEY"))
+		if err != nil {
+			return fmt.Errorf("ROLLOUT_SIGNING_KEY: %w", err)
+		}
 		want, err := announce.ParsePublicKey(*publicKey)
 		if err != nil {
 			return fmt.Errorf("--public-key: %w", err)
@@ -202,18 +227,38 @@ func runAnnounce() error {
 		if !want.Equal(key.Public()) {
 			return fmt.Errorf("ROLLOUT_SIGNING_KEY does not match --public-key; hosts would reject the announcement")
 		}
+		signer.Ed25519 = key
+	}
+	if *mldsaKeys != "" {
+		key, err := announce.ParseMLDSAPrivateKey(os.Getenv("ROLLOUT_MLDSA_KEY"))
+		if err != nil {
+			return fmt.Errorf("ROLLOUT_MLDSA_KEY: %w", err)
+		}
+		wants, err := announce.ParseMLDSAPublicKeys(*mldsaKeys)
+		if err != nil {
+			return fmt.Errorf("--mldsa-public-keys: %w", err)
+		}
+		listed := false
+		for _, want := range wants {
+			listed = listed || want.Equal(key.PublicKey())
+		}
+		if !listed {
+			return fmt.Errorf("ROLLOUT_MLDSA_KEY matches none of --mldsa-public-keys; hosts would reject the announcement")
+		}
+		signer.MLDSA = key
 	}
 	token := os.Getenv("NTFY_ROLLOUT_TOKEN")
 	if token == "" {
 		return fmt.Errorf("NTFY_ROLLOUT_TOKEN is empty")
 	}
 
-	message, err := announce.Sign(key, announce.Announcement{
-		Repo: *repo,
-		Ref:  *ref,
-		Sha:  *sha,
-		Seq:  *seq,
-		Time: time.Now().UTC(),
+	message, err := signer.Sign(announce.Announcement{
+		Repo:    *repo,
+		Ref:     *ref,
+		Sha:     *sha,
+		NarHash: *narHash,
+		Seq:     *seq,
+		Time:    time.Now().UTC(),
 	})
 	if err != nil {
 		return err
@@ -232,4 +277,28 @@ func runAnnounce() error {
 		fmt.Fprintf(os.Stderr, "publish attempt %d failed: %v\n", attempt, err)
 		time.Sleep(time.Duration(attempt) * 10 * time.Second)
 	}
+}
+
+// runKeygen makes an ML-DSA-87 signing key. The seed goes to stdout, which must
+// not be a terminal, so it can be piped into the CI secret without being shown;
+// the public key goes to --public-key-file.
+func runKeygen() error {
+	fs := flag.NewFlagSet("keygen", flag.ExitOnError)
+	publicKeyFile := fs.String("public-key-file", "", "file to write the base64 public key to (required)")
+	fs.Parse(os.Args[2:])
+	if *publicKeyFile == "" {
+		return fmt.Errorf("keygen needs --public-key-file")
+	}
+	if info, err := os.Stdout.Stat(); err != nil || info.Mode()&os.ModeCharDevice != 0 {
+		return fmt.Errorf("refusing to write the seed to a terminal; pipe stdout into the secret store")
+	}
+	seed, public, err := announce.GenerateMLDSAKey()
+	if err != nil {
+		return err
+	}
+	if err := os.WriteFile(*publicKeyFile, []byte(public+"\n"), 0o644); err != nil {
+		return err
+	}
+	_, err = fmt.Fprint(os.Stdout, seed)
+	return err
 }

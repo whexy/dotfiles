@@ -3,7 +3,6 @@ package announce
 import (
 	"bufio"
 	"context"
-	"crypto/ed25519"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -23,7 +22,8 @@ const (
 	idleTimeout = 3 * time.Minute
 	minBackoff  = 5 * time.Second
 	maxBackoff  = time.Minute
-	// maxLine bounds one ntfy event; an announcement is a few hundred bytes.
+	// maxLine bounds one ntfy event; an announcement signed with both keys
+	// is about 7 KiB.
 	maxLine = 64 << 10
 )
 
@@ -56,10 +56,10 @@ type Status struct {
 // Subscriber holds a stream to an ntfy topic and keeps the newest verified
 // announcement for the engine to take.
 type Subscriber struct {
-	TopicURL  string
-	PublicKey ed25519.PublicKey
-	Repo      string
-	Ref       string
+	TopicURL string
+	Verifier Verifier
+	Repo     string
+	Ref      string
 	// Grace is how long the stream may stay down before Healthy turns false,
 	// so a relay restart does not send the whole fleet to GitHub.
 	Grace time.Duration
@@ -77,13 +77,13 @@ type Subscriber struct {
 }
 
 // NewSubscriber prepares a subscriber; Run starts it.
-func NewSubscriber(topicURL string, pub ed25519.PublicKey, repo, ref string, log *slog.Logger) *Subscriber {
+func NewSubscriber(topicURL string, verifier Verifier, repo, ref string, log *slog.Logger) *Subscriber {
 	return &Subscriber{
-		TopicURL:  strings.TrimRight(topicURL, "/"),
-		PublicKey: pub,
-		Repo:      repo,
-		Ref:       ref,
-		Grace:     5 * time.Minute,
+		TopicURL: strings.TrimRight(topicURL, "/"),
+		Verifier: verifier,
+		Repo:     repo,
+		Ref:      ref,
+		Grace:    5 * time.Minute,
 		// No overall timeout: the response is a stream that never ends.
 		HTTP: &http.Client{Transport: &http.Transport{
 			Proxy:                 http.ProxyFromEnvironment,
@@ -195,7 +195,7 @@ func (s *Subscriber) stream(ctx context.Context) (opened bool, err error) {
 		if ev.Event != "message" {
 			continue
 		}
-		a, err := Verify(s.PublicKey, ev.Message)
+		a, err := s.Verifier.Verify(ev.Message)
 		if err != nil {
 			s.Log.Warn("rejected announcement", "error", err)
 			continue

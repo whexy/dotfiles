@@ -39,6 +39,7 @@
   ++ lib.optionals cfg.notify.enable [
     "--notify-url=${relay}/${fleet.rollout.topic}"
     "--notify-public-key=${fleet.rollout.publicKey}"
+    "--notify-mldsa-public-key=${lib.concatStringsSep "," fleet.rollout.mldsaPublicKeys}"
     "--notified-poll-interval=${cfg.notify.pollInterval}"
   ]
   ++ lib.optionals cfg.reportFailures [

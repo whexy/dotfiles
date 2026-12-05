@@ -3,6 +3,7 @@ package announce
 import (
 	"context"
 	"crypto/ed25519"
+	"crypto/mldsa"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
@@ -34,13 +35,44 @@ func bytesOf(b byte, n int) []byte {
 	return out
 }
 
+func testMLDSAKey(t *testing.T, fill byte) *mldsa.PrivateKey {
+	t.Helper()
+	key, err := ParseMLDSAPrivateKey(base64.StdEncoding.EncodeToString(bytesOf(fill, mldsa.PrivateKeySize)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return key
+}
+
 func sign(t *testing.T, key ed25519.PrivateKey, a Announcement) string {
 	t.Helper()
-	msg, err := Sign(key, a)
+	return signWith(t, Signer{Ed25519: key}, a)
+}
+
+func signWith(t *testing.T, s Signer, a Announcement) string {
+	t.Helper()
+	msg, err := s.Sign(a)
 	if err != nil {
 		t.Fatal(err)
 	}
 	return msg
+}
+
+func edVerifier(key ed25519.PrivateKey) Verifier {
+	return Verifier{Ed25519: key.Public().(ed25519.PublicKey)}
+}
+
+// retamper rewrites the payload of msg; its signatures stay as they were.
+func retamper(t *testing.T, msg string, edit func(string) string) string {
+	t.Helper()
+	var env envelope
+	if err := json.Unmarshal([]byte(msg), &env); err != nil {
+		t.Fatal(err)
+	}
+	payload, _ := base64.StdEncoding.DecodeString(env.Payload)
+	env.Payload = base64.StdEncoding.EncodeToString([]byte(edit(string(payload))))
+	out, _ := json.Marshal(env)
+	return string(out)
 }
 
 func TestVerify(t *testing.T) {
@@ -49,12 +81,12 @@ func TestVerify(t *testing.T) {
 	a := Announcement{Repo: "whexy/dotfiles", Ref: "master", Sha: sha, Seq: 7, Time: time.Unix(100, 0).UTC()}
 	msg := sign(t, key, a)
 
-	got, err := Verify(pub, msg)
+	got, err := edVerifier(key).Verify(msg)
 	if err != nil || got != a {
 		t.Fatalf("Verify = %+v, %v; want %+v", got, err, a)
 	}
 
-	if _, err := Verify(testKey(t, 2).Public().(ed25519.PublicKey), msg); err == nil {
+	if _, err := edVerifier(testKey(t, 2)).Verify(msg); err == nil {
 		t.Fatal("accepted a message signed with another key")
 	}
 
@@ -63,7 +95,7 @@ func TestVerify(t *testing.T) {
 	payload, _ := base64.StdEncoding.DecodeString(env.Payload)
 	env.Payload = base64.StdEncoding.EncodeToString([]byte(strings.Replace(string(payload), `"seq":7`, `"seq":9`, 1)))
 	tampered, _ := json.Marshal(env)
-	if _, err := Verify(pub, string(tampered)); err == nil {
+	if _, err := (Verifier{Ed25519: pub}).Verify(string(tampered)); err == nil {
 		t.Fatal("accepted a tampered payload")
 	}
 
@@ -71,8 +103,93 @@ func TestVerify(t *testing.T) {
 	env.Payload = base64.StdEncoding.EncodeToString(payload)
 	env.Signature = base64.StdEncoding.EncodeToString(ed25519.Sign(key, payload))
 	bare, _ := json.Marshal(env)
-	if _, err := Verify(pub, string(bare)); err == nil {
+	if _, err := (Verifier{Ed25519: pub}).Verify(string(bare)); err == nil {
 		t.Fatal("accepted a signature made without the signing context")
+	}
+}
+
+// While the fleet moves to ML-DSA, a host holding both keys takes an
+// announcement signed with either or both, and every signature it carries
+// must hold.
+func TestVerifyDuringMove(t *testing.T) {
+	ed, pq := testKey(t, 1), testMLDSAKey(t, 1)
+	host := Verifier{Ed25519: ed.Public().(ed25519.PublicKey), MLDSA: []*mldsa.PublicKey{pq.PublicKey()}}
+	a := Announcement{Repo: "whexy/dotfiles", Ref: "master", Sha: sha, Seq: 7, Time: time.Unix(100, 0).UTC(),
+		NarHash: "sha256-Z/4DBd2hWZu4djjcUPH58qeMXGErCKcKJhR5DFQR040="}
+
+	for name, signer := range map[string]Signer{
+		"ed25519 only": {Ed25519: ed},
+		"ML-DSA only":  {MLDSA: pq},
+		"both":         {Ed25519: ed, MLDSA: pq},
+	} {
+		got, err := host.Verify(signWith(t, signer, a))
+		if err != nil || got != a {
+			t.Errorf("%s: Verify = %+v, %v; want %+v", name, got, err, a)
+		}
+	}
+
+	// A valid ed25519 signature does not carry a forged ML-DSA one.
+	forged := signWith(t, Signer{Ed25519: ed, MLDSA: testMLDSAKey(t, 2)}, a)
+	if _, err := host.Verify(forged); err == nil {
+		t.Error("accepted an ML-DSA signature from another key beside a valid ed25519 one")
+	}
+	tampered := retamper(t, signWith(t, Signer{MLDSA: pq}, a), func(p string) string {
+		return strings.Replace(p, sha, strings.Repeat("f", 40), 1)
+	})
+	if _, err := host.Verify(tampered); err == nil {
+		t.Error("accepted a tampered ML-DSA announcement")
+	}
+	if _, err := host.Verify(`{"payload":"e30="}`); err == nil {
+		t.Error("accepted an unsigned announcement")
+	}
+
+	// Daemons from before ML-DSA read the ed25519 signature under its old
+	// name and ignore the new field.
+	var old struct{ Payload, Signature string }
+	json.Unmarshal([]byte(signWith(t, Signer{Ed25519: ed, MLDSA: pq}, a)), &old)
+	payload, _ := base64.StdEncoding.DecodeString(old.Payload)
+	sig, _ := base64.StdEncoding.DecodeString(old.Signature)
+	if !ed25519.Verify(ed.Public().(ed25519.PublicKey), append([]byte(signingContext), payload...), sig) {
+		t.Error("an ed25519-only daemon cannot verify what CI signs with both keys")
+	}
+}
+
+func TestVerifyMLDSA(t *testing.T) {
+	pq, next := testMLDSAKey(t, 1), testMLDSAKey(t, 2)
+	a := Announcement{Repo: "whexy/dotfiles", Ref: "master", Sha: sha, Seq: 7, Time: time.Unix(100, 0).UTC()}
+	host := Verifier{MLDSA: []*mldsa.PublicKey{pq.PublicKey(), next.PublicKey()}}
+
+	// A rotation lists the old and new key together; either verifies.
+	for _, key := range []*mldsa.PrivateKey{pq, next} {
+		if _, err := host.Verify(signWith(t, Signer{MLDSA: key}, a)); err != nil {
+			t.Errorf("rejected a listed key: %v", err)
+		}
+	}
+	if _, err := host.Verify(signWith(t, Signer{MLDSA: testMLDSAKey(t, 3)}, a)); err == nil {
+		t.Error("accepted an unlisted key")
+	}
+
+	// The context separates these signatures from anything else the key signs.
+	var env envelope
+	json.Unmarshal([]byte(signWith(t, Signer{MLDSA: pq}, a)), &env)
+	payload, _ := base64.StdEncoding.DecodeString(env.Payload)
+	bare, _ := pq.Sign(nil, payload, nil)
+	env.MLDSA = base64.StdEncoding.EncodeToString(bare)
+	msg, _ := json.Marshal(env)
+	if _, err := host.Verify(string(msg)); err == nil {
+		t.Error("accepted an ML-DSA signature made without the signing context")
+	}
+}
+
+// The relay must carry an announcement signed with both keys; ntfy's default
+// message size limit is 4 KiB, so the relay raises it (clusters-work,
+// docs/ntfy.md).
+func TestMessageSize(t *testing.T) {
+	a := Announcement{Repo: "whexy/dotfiles", Ref: "master", Sha: sha, Seq: 1 << 40, Time: time.Now().UTC(),
+		NarHash: "sha256-Z/4DBd2hWZu4djjcUPH58qeMXGErCKcKJhR5DFQR040="}
+	msg := signWith(t, Signer{Ed25519: testKey(t, 1), MLDSA: testMLDSAKey(t, 1)}, a)
+	if len(msg) > 8<<10 {
+		t.Fatalf("an announcement signed with both keys is %d bytes", len(msg))
 	}
 }
 
@@ -82,8 +199,9 @@ func TestSignRejectsInvalid(t *testing.T) {
 		"short sha": {Repo: "r", Ref: "master", Sha: "abc", Seq: 1},
 		"zero seq":  {Repo: "r", Ref: "master", Sha: sha},
 		"no ref":    {Repo: "r", Sha: sha, Seq: 1},
+		"nar hash":  {Repo: "r", Ref: "master", Sha: sha, Seq: 1, NarHash: "sha256-x&y"},
 	} {
-		if _, err := Sign(key, a); err == nil {
+		if _, err := (Signer{Ed25519: key}).Sign(a); err == nil {
 			t.Errorf("%s: signed", name)
 		}
 	}
@@ -98,6 +216,24 @@ func TestParseKeys(t *testing.T) {
 	}
 	if _, err := ParsePublicKey(base64.StdEncoding.EncodeToString(bytesOf(1, 33))); err == nil {
 		t.Error("accepted a 33-byte public key")
+	}
+	if _, err := ParseMLDSAPrivateKey(base64.StdEncoding.EncodeToString(bytesOf(1, 31))); err == nil {
+		t.Error("accepted a 31-byte ML-DSA seed")
+	}
+	pub := base64.StdEncoding.EncodeToString(testMLDSAKey(t, 1).PublicKey().Bytes())
+	if keys, err := ParseMLDSAPublicKeys(pub + "," + pub); err != nil || len(keys) != 2 {
+		t.Errorf("ParseMLDSAPublicKeys = %d keys, %v; want 2", len(keys), err)
+	}
+	if _, err := ParseMLDSAPublicKeys(pub + ","); err == nil {
+		t.Error("accepted an empty ML-DSA public key")
+	}
+	seed, public, err := GenerateMLDSAKey()
+	if err != nil {
+		t.Fatal(err)
+	}
+	key, _ := ParseMLDSAPrivateKey(seed)
+	if got := base64.StdEncoding.EncodeToString(key.PublicKey().Bytes()); got != public {
+		t.Error("the generated public key is not the seed's")
 	}
 }
 
@@ -151,7 +287,7 @@ func TestSubscriber(t *testing.T) {
 	server := httptest.NewServer(r)
 	defer server.Close()
 
-	sub := NewSubscriber(server.URL+"/dotfiles-rollout/", key.Public().(ed25519.PublicKey), "whexy/dotfiles", "master",
+	sub := NewSubscriber(server.URL+"/dotfiles-rollout/", edVerifier(key), "whexy/dotfiles", "master",
 		slog.New(slog.NewTextHandler(io.Discard, nil)))
 	sub.Grace = 0
 	ctx, cancel := context.WithCancel(context.Background())

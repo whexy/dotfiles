@@ -18,21 +18,52 @@ Polling GitHub from every host spends GitHub's 60 unauthenticated requests an
 hour per IP, which hosts behind one NAT share. So CI tells the hosts instead:
 
 1. The `announce` step of the push pipeline on master runs after every other
-   step has passed. It signs `{repo, ref, sha, seq, time}` with an ed25519
-   key (the Woodpecker secret `rollout_signing_key`), `seq` being the
-   pipeline number, and publishes it with `dotfiles-upgraded announce` to the
-   ntfy topic in `flake.lib.rollout`. The relay runs in the cluster
-   (clusters-work, `docs/ntfy.md`); only the CI token may publish.
+   step has passed. It signs `{repo, ref, sha, narHash, seq, time}` with an
+   ed25519 key (the Woodpecker secret `rollout_signing_key`) and an ML-DSA-87
+   key (`rollout_mldsa_key`), `seq` being the pipeline number and `narHash`
+   the NAR hash of the commit's source tree, and publishes it with
+   `dotfiles-upgraded announce` to the ntfy topic in `flake.lib.rollout`. The
+   relay runs in the cluster (clusters-work, `docs/ntfy.md`); only the CI
+   token may publish.
 2. Each daemon holds a stream to the topic (`--notify-url`, with
    `since=latest`, so a host that reconnects gets the newest announcement it
-   missed). It checks the signature against `--notify-public-key`, the repo
-   and the ref, and switches without asking GitHub.
+   missed). It checks the signatures against `--notify-public-key` and
+   `--notify-mldsa-public-key`, the repo and the ref, and switches without
+   asking GitHub, fetching the commit as
+   `github:whexy/dotfiles/<sha>?narHash=<narHash>`. Nix rejects a download
+   whose tree does not hash to `narHash`, so the signature covers what the
+   host builds, not only the commit's name.
+
+A daemon takes an announcement that carries a valid signature from a key it
+holds, provided no signature it carries for such a key is invalid. CI signs
+with both keys, and the ed25519 signature keeps its field name, so daemons
+from before ML-DSA still take every announcement.
 
 The relay is untrusted. It can delay or drop announcements but not forge one,
 and it cannot roll a host back: the daemon takes an announcement only when its
 `seq` is above the last one it took (`announcedSeq` in `state.json`), and CI
 announces a commit only while it is still the tip of master, so a rerun of an
 older pipeline is not announced under a newer number.
+
+### Moving to ML-DSA
+
+ed25519 falls to a quantum computer, and so does the TLS that GitHub, and the
+GitHub path below, rely on. The move takes two commits:
+
+1. Daemons take either signature, and CI signs with both. A daemon from before
+   this commit takes the ed25519 signature; one from after it, either.
+2. Daemons take only ML-DSA and no longer switch on GitHub's word, and CI
+   signs with ML-DSA alone.
+
+Push the second commit only once every host runs the first. A host still on
+an older daemon then rejects every announcement and reaches the second
+commit through its GitHub fallback (6h at most, or 10 minutes once its
+stream is down); that fallback goes away with the second commit.
+
+An announcement signed with both keys is about 7 KiB, past ntfy's default
+4 KiB message limit, so the relay raises `NTFY_MESSAGE_SIZE_LIMIT`
+(clusters-work, `docs/ntfy.md`). Without that, `announce` fails and with it
+the push pipeline, and no host takes the commit by either path.
 
 Announcing is a step of the push pipeline, so a failed announcement fails the
 pipeline. GitHub therefore never reports success on a commit that was not
@@ -232,24 +263,25 @@ match, reports wait in `state.json`.
 
 ## Flags
 
-| Flag                           | Default                 | Meaning                                          |
-| ------------------------------ | ----------------------- | ------------------------------------------------ |
-| `--mode`                       | required                | `nixos`, `darwin`, or `home-manager`             |
-| `--configuration`              | required                | flake output name, e.g. `mudd` or `wenxuan@mars` |
-| `--state-dir`                  | required                | directory for the files above                    |
-| `--flake`                      | `github:whexy/dotfiles` | flake reference to switch to                     |
-| `--repo`                       | `whexy/dotfiles`        | GitHub owner/name for API queries                |
-| `--ref`                        | `master`                | tracked branch                                   |
-| `--poll-interval`              | `10m`                   | base interval between ref checks                 |
-| `--max-attempts`               | `3`                     | switch attempts before a commit is ignored       |
-| `--require-ci-pass`            | `true`                  | only switch to commits whose status is success   |
-| `--switch-timeout`             | `6h`                    | hard limit on a single rebuild                   |
-| `--pending-timeout`            | `2h`                    | give up on a commit whose CI stays pending       |
-| `--failure-webhook`            | none                    | URL to post a commit the host gave up on         |
-| `--failure-webhook-token-file` | none                    | file holding that webhook's bearer token         |
-| `--notify-url`                 | none                    | ntfy topic URL carrying CI's announcements       |
-| `--notify-public-key`          | none                    | base64 ed25519 key announcements are signed with |
-| `--notified-poll-interval`     | `6h`                    | ref check interval while the stream is healthy   |
+| Flag                           | Default                 | Meaning                                                      |
+| ------------------------------ | ----------------------- | ------------------------------------------------------------ |
+| `--mode`                       | required                | `nixos`, `darwin`, or `home-manager`                         |
+| `--configuration`              | required                | flake output name, e.g. `mudd` or `wenxuan@mars`             |
+| `--state-dir`                  | required                | directory for the files above                                |
+| `--flake`                      | `github:whexy/dotfiles` | flake reference to switch to                                 |
+| `--repo`                       | `whexy/dotfiles`        | GitHub owner/name for API queries                            |
+| `--ref`                        | `master`                | tracked branch                                               |
+| `--poll-interval`              | `10m`                   | base interval between ref checks                             |
+| `--max-attempts`               | `3`                     | switch attempts before a commit is ignored                   |
+| `--require-ci-pass`            | `true`                  | only switch to commits whose status is success               |
+| `--switch-timeout`             | `6h`                    | hard limit on a single rebuild                               |
+| `--pending-timeout`            | `2h`                    | give up on a commit whose CI stays pending                   |
+| `--failure-webhook`            | none                    | URL to post a commit the host gave up on                     |
+| `--failure-webhook-token-file` | none                    | file holding that webhook's bearer token                     |
+| `--notify-url`                 | none                    | ntfy topic URL carrying CI's announcements                   |
+| `--notify-public-key`          | none                    | base64 ed25519 key announcements may be signed with          |
+| `--notify-mldsa-public-key`    | none                    | comma-separated base64 ML-DSA-87 keys, any of which may sign |
+| `--notified-poll-interval`     | `6h`                    | ref check interval while the stream is healthy               |
 
 The mode is configured rather than autodetected, so a misdetection cannot
 switch a host the wrong way. The flake ref is pinned to the gated commit so
@@ -274,29 +306,46 @@ low CPU and I/O weight. `darwin-rebuild` and an unprivileged user go through
 `nix-daemon` instead, which receives the settings over the socket and runs the
 builds itself; only evaluation stays with the daemon.
 
-`dotfiles-upgraded announce --url <topic URL> --sha <sha> --seq <n>
-[--public-key <key>]` is the CI side. It reads the signing key (a base64
-32-byte ed25519 seed) from `ROLLOUT_SIGNING_KEY` and the relay's token from
-`NTFY_ROLLOUT_TOKEN`, and refuses to publish when `--public-key` does not
-match the key, since hosts would reject what it signs.
+`dotfiles-upgraded announce --url <topic URL> --sha <sha> --nar-hash <hash>
+--seq <n> [--public-key <key>] [--mldsa-public-keys <keys>]` is the CI side.
+It signs with the ed25519 seed in `ROLLOUT_SIGNING_KEY` when given
+`--public-key`, and with the ML-DSA-87 seed in `ROLLOUT_MLDSA_KEY` when given
+`--mldsa-public-keys` (both base64, 32 bytes), and reads the relay's token
+from `NTFY_ROLLOUT_TOKEN`. It refuses to publish when a seed's key is not the
+one, or among the ones, the hosts verify with, since they would reject what
+it signs.
 
 ### Rotate the signing key
 
-Generate a seed and its public key, update the Woodpecker secret, then at once
-commit the public key to `flake.lib.rollout.publicKey` (`fleet.nix`) and push: `announce`
-checks the secret against the key of the commit it announces, so a commit that
-lands between the two fails its pipeline. Hosts verify with
-the key their current generation carries, so the commit that changes it is
-not announced to them in a form they accept; they reach it through the GitHub
-fallback (6h at most), and take announcements again from then on.
+A host takes an announcement only from a key its current generation lists in
+`flake.lib.rollout.mldsaPublicKeys`, and `announce` refuses a secret whose key
+the commit does not list. So the new key is listed beside the old one first,
+and signs only once every host carries that list.
+
+`dotfiles-upgraded keygen` makes an ML-DSA-87 key. It writes the public key to
+a file and the seed to stdout, which it refuses to do to a terminal, so the
+seed is never shown or stored in the clear. It goes into the backup,
+`secrets/rollout-mldsa-key.age`, encrypted to the editors' post-quantum keys:
 
 ```sh
-umask 077; head -c 32 /dev/urandom | base64 -w0 > seed
-{ printf '\x30\x2e\x02\x01\x00\x30\x05\x06\x03\x2b\x65\x70\x04\x22\x04\x20'; base64 -d seed; } |
-  openssl pkey -inform DER -pubout -outform DER | tail -c 32 | base64 -w0   # public key
-woodpecker-cli repo secret update --repository whexy/dotfiles --name rollout_signing_key --value @seed
-rm seed
+nix build .#dotfiles-upgraded
+result/bin/dotfiles-upgraded keygen --public-key-file packages/dotfiles-upgraded/rollout-mldsa87-next.pub |
+  age -R secrets/keys/whexy@mudd.pub -R secrets/keys/whexy@sheridan.pub -o secrets/rollout-mldsa-key.age
 ```
+
+1. Commit the new public key beside the old one in `mldsaPublicKeys`, with
+   the new backup, and push. CI still signs with the old secret, which every
+   host accepts.
+2. Once every host runs that commit, move the new seed from the backup into
+   the secret, from mudd or sheridan:
+
+   ```sh
+   age -d -i ~/.config/age/key.txt secrets/rollout-mldsa-key.age |
+     woodpecker-cli repo secret update --repository whexy/dotfiles \
+       --name rollout_mldsa_key --value @/dev/stdin
+   ```
+
+3. Commit the new key alone in `mldsaPublicKeys`, and push.
 
 ## Verification
 

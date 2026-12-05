@@ -117,7 +117,7 @@ func TestNormalOutputCollection(t *testing.T) {
 	var output bytes.Buffer
 	e := fixtureExec(t, "normal", &output)
 	e.Timeout = 10 * time.Second
-	if err := e.Switch(context.Background(), "sha"); err != nil {
+	if err := e.Switch(context.Background(), "sha", ""); err != nil {
 		t.Fatal(err)
 	}
 	for _, stream := range []string{"out", "err"} {
@@ -133,7 +133,7 @@ func TestFailureCarriesOutputTail(t *testing.T) {
 	var output bytes.Buffer
 	e := fixtureExec(t, "failing", &output)
 	e.Timeout = 10 * time.Second
-	err := e.Switch(context.Background(), "sha")
+	err := e.Switch(context.Background(), "sha", "")
 	var failed *OutputError
 	if !errors.As(err, &failed) {
 		t.Fatalf("err = %v, want OutputError", err)
@@ -157,7 +157,7 @@ func TestTimeoutKillsProcessGroupAndReleasesLock(t *testing.T) {
 			}
 			defer func() { _ = unrelated.Process.Kill(); _ = unrelated.Wait() }()
 			started := time.Now()
-			switchErr := e.Switch(context.Background(), "sha")
+			switchErr := e.Switch(context.Background(), "sha", "")
 			raw, err := os.ReadFile(os.Getenv("SWITCHER_PID"))
 			if err != nil {
 				t.Fatal(err)
@@ -221,7 +221,7 @@ func TestCanceledContextDoesNotStartRebuild(t *testing.T) {
 	e := fixtureExec(t, "stubborn", &output)
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	if err := e.Switch(ctx, "sha"); !errors.Is(err, context.Canceled) {
+	if err := e.Switch(ctx, "sha", ""); !errors.Is(err, context.Canceled) {
 		t.Fatalf("got %v, want cancellation", err)
 	}
 	if _, err := os.Stat(os.Getenv("SWITCHER_PID")); !errors.Is(err, os.ErrNotExist) {
@@ -250,7 +250,7 @@ func TestCallerCancellationKillsGroup(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	done := make(chan error, 1)
-	go func() { done <- e.Switch(ctx, "sha") }()
+	go func() { done <- e.Switch(ctx, "sha", "") }()
 	readiness := time.NewTimer(10 * time.Second)
 	defer readiness.Stop()
 	var pid int
@@ -306,7 +306,7 @@ func TestExitObservationLosesChildOwnership(t *testing.T) {
 		return waitForExit(pid)
 	}
 	started := time.Now()
-	switchErr := e.Switch(context.Background(), "sha")
+	switchErr := e.Switch(context.Background(), "sha", "")
 	raw, err := os.ReadFile(os.Getenv("SWITCHER_PID"))
 	if err != nil {
 		t.Fatal(err)

@@ -23,7 +23,7 @@ has() {
 record_rollout() {
   if has checks && [ "${CI_PIPELINE_EVENT:-}" = push ]; then
     printf '%s %s\n' \
-      "$(nix eval --read-only --raw .#lib.rollout --apply 'r: r.topic + " " + r.publicKey')" \
+      "$(nix eval --read-only --raw .#lib.rollout --apply 'r: r.topic + " " + r.publicKey + " " + builtins.concatStringsSep "," r.mldsaPublicKeys')" \
       "$(nix eval --read-only --raw .#dotfiles-upgraded.outPath)" >"$(git rev-parse --git-dir)/ci-rollout"
   fi
 }

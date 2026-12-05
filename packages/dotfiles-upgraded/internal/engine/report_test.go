@@ -22,7 +22,7 @@ func (e outputErr) RebuildOutput() []string { return e.lines }
 
 type failingSwitch struct{ calls int }
 
-func (s *failingSwitch) Switch(context.Context, string) error {
+func (s *failingSwitch) Switch(context.Context, string, string) error {
 	s.calls++
 	return outputErr{lines: []string{"error: builder failed", fmt.Sprintf("attempt %d", s.calls)}}
 }

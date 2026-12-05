@@ -91,6 +91,11 @@ in
   # (dotfiles.services.t3codeRunner).
   "github-runner-t3code.age".publicKeys = toPq { inherit (hosts) sheridan; };
 
+  # A copy of the Woodpecker secret rollout_mldsa_key, the ML-DSA seed CI signs
+  # rollout announcements with (packages/dotfiles-upgraded). Once hosts take
+  # only ML-DSA, losing it strands every host on its generation. No host
+  # decrypts it.
+  "rollout-mldsa-key.age".publicKeys = toPq { };
   # Bearer token of the auto-upgrade failure webhook, for every
   # dotfiles-upgraded daemon: the system hosts' and those of the standalone
   # homes that run their own.

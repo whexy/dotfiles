@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"net/url"
 	"os"
 	"os/exec"
 	"strings"
@@ -40,8 +41,13 @@ func ParseMode(s string) (Mode, error) {
 // Command returns the argv for a mode. The flake ref is pinned to the gated
 // SHA (github:owner/repo/<sha>) so the host builds exactly the commit whose CI
 // status passed, not whatever the branch tip is by the time the build starts.
-func Command(mode Mode, flakeRef, configuration, sha string) []string {
+// A narHash from a signed announcement pins the fetched tree as well, so a
+// forged download of that commit fails the fetch.
+func Command(mode Mode, flakeRef, configuration, sha, narHash string) []string {
 	flakeRef = flakeRef + "/" + sha
+	if narHash != "" {
+		flakeRef += "?narHash=" + url.QueryEscape(narHash)
+	}
 	switch mode {
 	case ModeNixOS:
 		return []string{"nixos-rebuild", "switch", "--refresh", "--flake", flakeRef + "#" + configuration}
@@ -65,9 +71,10 @@ type Exec struct {
 	observeExit   func(int) error
 }
 
-// Switch builds and activates sha's configuration.
-func (e *Exec) Switch(ctx context.Context, sha string) error {
-	argv := Command(e.Mode, e.FlakeRef, e.Configuration, sha)
+// Switch builds and activates sha's configuration, from the tree narHash
+// names when it is not empty.
+func (e *Exec) Switch(ctx context.Context, sha, narHash string) error {
+	argv := Command(e.Mode, e.FlakeRef, e.Configuration, sha, narHash)
 	if argv == nil {
 		return fmt.Errorf("no command for mode %q", e.Mode)
 	}
