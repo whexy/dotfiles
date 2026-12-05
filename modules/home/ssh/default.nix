@@ -103,6 +103,22 @@ in
       home.packages = [ (if isWsl then pkgs.openssh-wsl else pkgs.openssh) ];
     })
 
+    # Without this file the 1Password agent offers every SSH key item in the
+    # default vaults, the GitHub App's keys among them, and servers stop
+    # after six. A file it cannot parse stops the agent, and an empty one
+    # serves no key, so the file is generated and never empty.
+    (lib.mkIf (cfg.enable && osConfig != null && osConfig.dotfiles.security.onepasswordGui.enable) {
+      assertions = [
+        {
+          assertion = flake.lib.sshKeys.agentItems != [ ];
+          message = "flake.lib.sshKeys.agentItems is empty, so the 1Password agent would serve no key";
+        }
+      ];
+      xdg.configFile."1Password/ssh/agent.toml".source = (pkgs.formats.toml { }).generate "agent.toml" {
+        ssh-keys = map (item: { inherit item; }) flake.lib.sshKeys.agentItems;
+      };
+    })
+
     (lib.mkIf cfg.enable (
       let
         identityAgent =

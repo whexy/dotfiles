@@ -19,4 +19,12 @@ rec {
     rsa
     ed25519
   ];
+
+  # The titles of the 1Password items above, which the 1Password agent
+  # offers in this order and alone. 1Password skips a title that matches no
+  # item without an error, so renaming an item takes it out of the agent.
+  agentItems = [
+    "MBP26-RSA4096"
+    "MBP22-ECC"
+  ];
 }
