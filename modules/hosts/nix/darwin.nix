@@ -10,6 +10,28 @@ let
 in
 {
   config = lib.mkMerge [
+    # fseventsd checks `no_log` before `ignore`, and `no_log` still delivers
+    # live events, so it has to go for `ignore` to apply.
+    {
+      system.activationScripts.postActivation.text =
+        if cfg.fseventsIgnore.enable then
+          ''
+            if [ ! -e /nix/.fseventsd/ignore ] || [ -e /nix/.fseventsd/no_log ]; then
+              mkdir -p /nix/.fseventsd
+              rm -f /nix/.fseventsd/no_log
+              touch /nix/.fseventsd/ignore
+              echo 'fseventsd ignores /nix from the next reboot' >&2
+            fi
+          ''
+        else
+          ''
+            if [ -e /nix/.fseventsd/ignore ]; then
+              rm -f /nix/.fseventsd/ignore
+              echo 'fseventsd watches /nix again from the next reboot' >&2
+            fi
+          '';
+    }
+
     # Enable Linux builder VM for building NixOS configurations on macOS
     (lib.mkIf cfg.linuxBuilder.enable {
       nix.linux-builder = {

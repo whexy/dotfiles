@@ -36,6 +36,21 @@ in
         defaultText = lib.literalExpression "config.dotfiles.system.autoUpgrade.enable";
       };
     optimise.enable = lib.mkEnableOption "automatic nix store optimisation";
+    fseventsIgnore.enable = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      example = false;
+      description = ''
+        Whether macOS's fseventsd ignores the Nix volume, through the
+        undocumented `/nix/.fseventsd/ignore` marker. Finder relists all of
+        `/nix/store` on every store change once a window has shown a symlink
+        into it, and keeps doing so after the window closes; without events
+        it has nothing to react to. Nothing that relies on FSEvents sees
+        changes under `/nix`; kqueue watchers still do. fseventsd reads the
+        marker when it mounts the volume, so a change takes effect after the
+        next reboot. No effect on NixOS.
+      '';
+    };
     linuxBuilder.enable = lib.mkOption {
       type = lib.types.bool;
       default = false;
