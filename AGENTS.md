@@ -348,11 +348,11 @@ attacker; rotate the secret too.
 Hosts with `dotfiles.system.autoUpgrade` (or the home's
 `dotfiles.autoUpgrade`) run `dotfiles-upgraded`, which switches them to each
 master commit that passes CI. CI's last passing step on a master push,
-`announce`, signs the commit and its source hash with ML-DSA-87 and publishes
-it to the ntfy topic in `flake.lib.rollout`, on the cluster's tailnet relay.
-Daemons subscribe and switch at once. They take no other word for a commit:
-not ed25519, which a quantum computer forges, and not GitHub, whose TLS it
-forges too. A host that cannot reach the relay stays where it is.
+`announce`, signs the commit and publishes it to the ntfy topic in
+`flake.lib.rollout`, on the cluster's tailnet relay. Daemons subscribe and
+switch at once, and poll GitHub only every 6 hours while the stream is up
+(every 10 minutes while it is down), so hosts behind one NAT stay within
+GitHub's unauthenticated rate limit.
 
 - Woodpecker secrets, push events only: `rollout_mldsa_key` (the ML-DSA-87
   seed whose public key is in `flake.lib.rollout.mldsaPublicKeys`, backed up

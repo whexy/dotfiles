@@ -15,8 +15,9 @@
   upgradeFailureWebhook = "https://n8n.clusters.work/webhook/dotfiles-upgrade-failure";
 
   # When a push to master passes CI, the pipeline announces the commit on this
-  # ntfy topic (clusters-work, docs/ntfy.md), and daemons switch to what it
-  # announces, never to what GitHub reports (README.md).
+  # ntfy topic (clusters-work, docs/ntfy.md), signed with the keys whose public
+  # halves are below. Daemons subscribe to it instead of polling GitHub
+  # (README.md).
   rollout = {
     relay = "https://${tailnetHost "ntfy"}";
     topic = "dotfiles-rollout";

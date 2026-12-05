@@ -32,9 +32,14 @@
     "--configuration=${configuration}"
     "--flake=${fleet.upstreamRef}"
     "--state-dir=${cfg.stateDir}"
+    "--poll-interval=${cfg.pollInterval}"
     "--max-attempts=${toString cfg.maxAttempts}"
+    "--require-ci-pass=${lib.boolToString cfg.requireCiPass}"
+  ]
+  ++ lib.optionals cfg.notify.enable [
     "--notify-url=${relay}/${fleet.rollout.topic}"
     "--notify-mldsa-public-key=${lib.concatStringsSep "," fleet.rollout.mldsaPublicKeys}"
+    "--notified-poll-interval=${cfg.notify.pollInterval}"
   ]
   ++ lib.optionals cfg.reportFailures [
     "--failure-webhook=${fleet.upgradeFailureWebhook}"
