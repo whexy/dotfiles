@@ -5,6 +5,7 @@
   inputs,
   flake,
   config,
+  lib,
   ...
 }:
 {
@@ -31,4 +32,12 @@
         "${config.home.homeDirectory}/.ssh/agenix_ed25519"
     )
   ];
+
+  # agenix's agent sets KeepAlive.Crashed = false, which launchd reads as
+  # "restart after every exit that is not a crash", so every few seconds it
+  # decrypts into a new generation and deletes the previous one, and a path
+  # resolved through the agenix symlink vanishes while in use. Restarting
+  # only after a failed run keeps the retry; activation and login still
+  # start it.
+  launchd.agents.activate-agenix.config.KeepAlive = lib.mkForce { SuccessfulExit = false; };
 }
