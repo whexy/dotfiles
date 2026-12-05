@@ -1,7 +1,7 @@
 # whexy/ci-cache's Nix cache of Woodpecker CI builds, served only on the
 # tailnet. connect-timeout and fallback apply to every substituter.
 {
-  # Behind cache.nixos.org (40) and the cachix caches (41), so Nix asks it
+  # Behind cache.nixos.org and numtide (40) and Cachix (41), so Nix asks it
   # only for paths none of them have, such as builds of whexy/* repositories.
   extra-substituters = [ "https://ci-cache.at-basking.ts.net/nix?priority=50" ];
   extra-trusted-public-keys = [
