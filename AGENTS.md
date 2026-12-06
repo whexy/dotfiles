@@ -211,6 +211,7 @@ list of skill names.
 | `sol-loop`                                  | `tstack`                   | picked from t3dotgg/tstack                                  |
 | `scientific-figure-making`                  | `figures4papers`           | as published in ChenLiu-1996/figures4papers                 |
 | `ketchup`, `bro`                            | `pstack`                   | picked from cursor/plugins' pstack                          |
+| `extract-taste`, `create-canvas`            | `ibelick-skills`           | picked from ibelick/skills                                  |
 | `statechart`, `*-formal-verification-skill` | `formal-verification`      | picked from pstack, with TLC for statechart                 |
 | `transcribe`, `wechat`                      | `transcribe`, `wechat-cli` | as shipped                                                  |
 | `video-edit`                                | local, video editing       | ours; it drives Resolve and the video-edit CLI              |

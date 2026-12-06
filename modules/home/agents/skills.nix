@@ -13,6 +13,7 @@ in
   # a Darwin home's is nixpkgs-darwin, not the flake's packages set.
   packages = map (repo: repo.override { inherit pkgs; }) [
     perSystem.self.figures4papers
+    perSystem.self.ibelick-skills
     perSystem.self.pstack
     perSystem.self.tstack
     perSystem.self.wxstack
