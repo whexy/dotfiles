@@ -25,6 +25,47 @@ in
 
     (lib.mkIf cfg.networkmanager.enable { networking.networkmanager.enable = true; })
 
+    (lib.mkIf cfg.internetWatchdog.enable {
+      systemd.services.internet-watchdog = {
+        description = "Reboot after ${toString cfg.internetWatchdog.timeout} minutes without internet";
+        wantedBy = [ "multi-user.target" ];
+        path = [
+          pkgs.iputils
+          pkgs.systemd
+        ];
+        # Restarting on switch would reset the outage clock.
+        restartIfChanged = false;
+        serviceConfig = {
+          ExecStart = pkgs.writeShellScript "internet-watchdog" ''
+            limit=${toString (cfg.internetWatchdog.timeout * 60)}
+            last_ok=$SECONDS
+            while true; do
+              for target in ${lib.escapeShellArgs cfg.internetWatchdog.targets}; do
+                if ping -n -q -c 1 -W 5 "$target" >/dev/null 2>&1; then
+                  if (( SECONDS - last_ok > 120 )); then
+                    echo "internet back after $(( (SECONDS - last_ok) / 60 )) minutes"
+                  fi
+                  last_ok=$SECONDS
+                  break
+                fi
+              done
+              down=$(( SECONDS - last_ok ))
+              if (( down >= limit )); then
+                echo "no internet for $(( down / 60 )) minutes; rebooting"
+                systemctl reboot --check-inhibitors=no
+                exit 0
+              elif (( down >= 120 )); then
+                echo "no internet for $(( down / 60 )) minutes"
+              fi
+              sleep 60
+            done
+          '';
+          Restart = "always";
+          RestartSec = 10;
+        };
+      };
+    })
+
     (lib.mkIf (cfg.tailscale.enable && !wsl) {
       services.tailscale = {
         enable = true;

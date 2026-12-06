@@ -13,6 +13,33 @@
       description = "Use nftables as the firewall backend (required by Incus).";
     };
     networkmanager.enable = lib.mkEnableOption "NetworkManager";
+    internetWatchdog = {
+      enable = lib.mkEnableOption ''
+        rebooting the host after it has had no internet for `timeout` (NixOS
+        only), for unattended machines whose network stack can wedge
+      '';
+      timeout = lib.mkOption {
+        type = lib.types.ints.positive;
+        default = 20;
+        description = ''
+          Minutes without a successful probe before rebooting. The count
+          starts when the watchdog starts, so each boot gets the full grace
+          period and a lasting outage reboots at most once per `timeout`.
+        '';
+      };
+      targets = lib.mkOption {
+        type = lib.types.nonEmptyListOf lib.types.str;
+        default = [
+          "1.1.1.1"
+          "8.8.8.8"
+          "9.9.9.9"
+        ];
+        description = ''
+          Addresses pinged each minute; any one answering counts as online.
+          IP literals, so a broken resolver alone does not trigger a reboot.
+        '';
+      };
+    };
     tailscale = {
       enable = lib.mkEnableOption ''
         Tailscale on this host. On WSL the Windows client owns the node, so

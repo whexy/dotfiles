@@ -54,6 +54,7 @@
     # Published container ports would otherwise be open on the public
     # campus address.
     virtualization.docker.publishAddress = "127.0.0.1";
+    network.internetWatchdog.enable = true;
   };
 
   system.stateVersion = "26.05";
