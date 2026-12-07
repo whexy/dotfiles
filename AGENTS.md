@@ -1029,9 +1029,9 @@ To publish a new tunnel:
    ```
 
 A home without its token file fails evaluation, naming the file. ellison,
-golf and wsl have no post-quantum key yet, seeley has no tunnel yet, and
-proxmox has neither a key nor a tunnel, so each sets
-`dotfiles.t3code.server.tunnel.enable = false` until it has both.
+golf and wsl have no post-quantum key yet, and proxmox has neither a key nor
+a tunnel, so each sets `dotfiles.t3code.server.tunnel.enable = false` until it
+has both.
 
 ## Tailnet relay
 

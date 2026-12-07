@@ -142,6 +142,7 @@ in
   "cloudflared-t3-mudd.age".publicKeys = tunnel "whexy@mudd";
   "cloudflared-t3-neith.age".publicKeys = tunnel "whexy@neith";
   "cloudflared-t3-phobos.age".publicKeys = tunnel "whexy@phobos";
+  "cloudflared-t3-seeley.age".publicKeys = tunnel "whexy@seeley";
   "cloudflared-t3-sheridan.age".publicKeys = tunnel "whexy@sheridan";
   "cloudflared-t3-venus.age".publicKeys = tunnel "wenxuan@venus";
   "cloudflared-t3-zoozve.age".publicKeys = tunnel "whexy@zoozve";
