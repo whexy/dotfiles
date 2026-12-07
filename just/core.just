@@ -32,3 +32,7 @@ verify:
 # OpenTofu on the host tunnels (terraform/tunnels): plan, apply, seal, ...
 tunnels *ARGS:
     nix run .#host-tunnels -- {{ARGS}}
+
+# How each home is reached: tailnet node, sshd, T3, gateways, Rex and public tunnels
+host-network:
+    @nix eval --raw .#lib.hostNetwork.table

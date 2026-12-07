@@ -76,6 +76,12 @@ in
     inherit (inputs) self;
   };
 
+  hostNetwork = import ./host-network.nix {
+    inherit lib tailnetHost tailnetNode;
+    inherit (inputs) self;
+    t3 = import ./t3.nix { inherit tailnetHost; };
+  };
+
   userService = import ./user-service.nix;
 
   secretEnv = import ./secret-env.nix { inherit lib; };

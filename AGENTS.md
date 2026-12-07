@@ -994,6 +994,19 @@ whose spelling to keep. fcitx5 saves them in
 Each dictation passes them to the helper, and the batch fallback keeps all
 but the engine.
 
+## Host network
+
+`just host-network` prints how each home is reached: its tailnet node, who
+can reach its sshd, its T3 Code server's tailnet URL, how its agents reach
+the model gateways, its Rex route and its public tunnels. It reads them from
+the evaluated configurations (`flake.lib.hostNetwork`), so it shows what the
+hosts run.
+
+Every ssh alias reaches the flake hosts over the tailnet, so NixOS hosts on
+it keep sshd's port closed in the firewall, which trusts `tailscale0`
+(`modules/hosts/network/nixos.nix`); sheridan drops inbound traffic on its
+campus interfaces with pf (`dotfiles.network.tailscaleOnly`).
+
 ## Public tunnels
 
 Each service a host publishes on the public internet gets its own Cloudflare
