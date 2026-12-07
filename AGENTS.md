@@ -1002,11 +1002,6 @@ the model gateways, its Rex route and its public tunnels. It reads them from
 the evaluated configurations (`flake.lib.hostNetwork`), so it shows what the
 hosts run.
 
-Every ssh alias reaches the flake hosts over the tailnet, so NixOS hosts on
-it keep sshd's port closed in the firewall, which trusts `tailscale0`
-(`modules/hosts/network/nixos.nix`); sheridan drops inbound traffic on its
-campus interfaces with pf (`dotfiles.network.tailscaleOnly`).
-
 ## Public tunnels
 
 Each service a host publishes on the public internet gets its own Cloudflare

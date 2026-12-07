@@ -22,6 +22,9 @@
       enable = true;
       fileSystems = [ "/" ];
     };
+    # The wired port has a public campus address. SSH stays reachable over
+    # tailscale0, which the firewall trusts.
+    openssh.openFirewall = false;
     # Subnet router for the campus ranges, which the wired port reaches.
     # `tailscale set` keeps routes after the flag is dropped, so withdrawing
     # them takes an explicit empty `--advertise-routes=`.
