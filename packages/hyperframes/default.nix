@@ -9,7 +9,7 @@
 let
   inherit (pkgs) lib;
   inherit (pkgs.stdenv.hostPlatform) isLinux;
-  version = "0.10.15";
+  version = "0.10.18";
 
   # devDependencies only serve upstream's monorepo; its `workspace:*` ones
   # cannot be resolved from the registry, and dist/ already bundles them.
@@ -34,7 +34,7 @@ let
     repo = "hyperframes";
     tag = "v${version}";
     sparseCheckout = [ "skills" ];
-    hash = "sha256-wp8Xx5Qrzvd0Vu6WLHTac5Yp29PCDo54lSin3Y12HEE=";
+    hash = "sha256-5olI9d9MavEHSgue5P2cvIENvdxByq1Jgd5+moTrfOA=";
   };
 
   # A caller's own settings still win. The switches stop HyperFrames from
@@ -91,11 +91,11 @@ pkgs.buildNpmPackage (finalAttrs: {
 
   src = pkgs.fetchurl {
     url = "https://registry.npmjs.org/hyperframes/-/hyperframes-${finalAttrs.version}.tgz";
-    hash = "sha256-jEH9dpjUAfE6OntPR7R5SLcDL5P7CQLBP5OW9NUqxXA=";
+    hash = "sha256-Ptt6TnN93MsZdIzwVwd3g1cb09u2VefczJMt74i1gKU=";
   };
 
   nodejs = pkgs.nodejs_22;
-  npmDepsHash = "sha256-l39Z0AbpWYeZEfzQF9S3SUkEC+NPRxzjS2+9OfnNt5U=";
+  npmDepsHash = "sha256-xAtcXLWL08NjyiKPgw9W9/B/9+v4pP11YAd1ipBU72w=";
 
   # `init` copies its templates out of the store with their read-only modes,
   # then fails to rewrite them; the copies get their owner write bit back.
