@@ -85,20 +85,6 @@ in
           `t3-push-host-token` secret.
         '';
       };
-      tunnel = {
-        enable = lib.mkOption {
-          type = lib.types.bool;
-          default = cfg.server.enable;
-          defaultText = lib.literalExpression "config.dotfiles.t3code.server.enable";
-          description = ''
-            Whether to publish the server on the public internet through a
-            Cloudflare tunnel at the host's `flake.lib.publicHost "t3"` name.
-            The home runs the tunnel with its token secret,
-            `cloudflared-t3-<host>.age`. The server's own pairing is the only
-            gate in front of it.
-          '';
-        };
-      };
     };
     deviceHost.enable = lib.mkOption {
       type = lib.types.bool;

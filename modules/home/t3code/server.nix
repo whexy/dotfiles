@@ -20,7 +20,7 @@ let
     policy = cfg.policy.resolver;
     tailnetUrl = if cfg.server.relay.enable then relayUrl else null;
     publicUrl =
-      if cfg.server.tunnel.enable then
+      if config.dotfiles.tunnels.enable then
         "https://${config.dotfiles.tunnels.services.t3code-tunnel.hostname}"
       else
         null;
@@ -58,7 +58,8 @@ in
         http = true;
       };
 
-      tunnels.services.t3code-tunnel = lib.mkIf cfg.server.tunnel.enable {
+      # The server's own pairing is the only gate in front of its public name.
+      tunnels.services.t3code-tunnel = {
         service = "t3";
         inherit (flake.lib.t3) port;
         description = "the T3 Code server";

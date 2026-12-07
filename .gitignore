@@ -22,3 +22,7 @@ __pycache__/
 
 # scratch logs from manual runs
 *.log
+
+# OpenTofu's provider lock for terraform/tunnels: host-tunnels bundles
+# nixpkgs' provider, so flake.lock pins it
+terraform/tunnels/.terraform.lock.hcl

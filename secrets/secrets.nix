@@ -73,7 +73,7 @@ let
 
   homes = users // roots;
   # The token of each public tunnel (modules/home/tunnels), for the home that
-  # runs it. clusters-work's Terraform outputs the tokens.
+  # runs it. terraform/tunnels outputs the tokens (just tunnels seal).
   tunnel = home: toPq { ${home} = homes.${home}; };
   # The shared servers mars and venus, where other admins have root, hold
   # none of these account credentials.
@@ -152,8 +152,11 @@ in
   # Homes that enable tooling.cloudflare.apiToken: the dev and dev-lite homes.
   "cloudflare-api-token.age".publicKeys = toPq devUsers;
   # Homes that enable tooling.cloudflare.terraformToken: mudd, where
-  # clusters-work's Terraform runs.
+  # clusters-work's Terraform and terraform/tunnels run.
   "cloudflare-terraform-token.age".publicKeys = toPq { inherit (users) "whexy@mudd"; };
+  # S3 credentials of the R2 bucket dotfiles-tfstate, which holds the host
+  # tunnels' OpenTofu state (terraform/tunnels), for mudd, where it runs.
+  "terraform-state.age".publicKeys = toPq { inherit (users) "whexy@mudd"; };
   # Homes that enable tooling.clustersWorkKey: the dev and dev-lite homes.
   # clusters-work's agenix identity (an OpenSSH ed25519 private key), its
   # only escrow.

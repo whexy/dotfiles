@@ -28,3 +28,7 @@ verify:
     @echo "Checking package updaters..."
     nix build ".#checks.$(nix eval --raw --impure --expr builtins.currentSystem).package-updaters" --no-link
     @echo "OK - package updaters"
+
+# OpenTofu on the host tunnels (terraform/tunnels): plan, apply, seal, ...
+tunnels *ARGS:
+    nix run .#host-tunnels -- {{ARGS}}

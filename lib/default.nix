@@ -71,6 +71,11 @@ in
 
   t3 = import ./t3.nix { inherit tailnetHost; };
 
+  hostTunnels = import ./host-tunnels.nix {
+    inherit lib;
+    inherit (inputs) self;
+  };
+
   userService = import ./user-service.nix;
 
   secretEnv = import ./secret-env.nix { inherit lib; };

@@ -428,8 +428,8 @@ To rotate, roll the token in the dashboard and repeat step 2.
 
 ### Terraform's token
 
-clusters-work's Terraform (`just cf-tf`, `just cf-discover`) uses a token
-of its own, `secrets/cloudflare-terraform-token.age`, which
+clusters-work's Terraform (`just cf-tf`, `just cf-discover`) and the host
+tunnels' OpenTofu here (`just tunnels`) use a token of their own, `secrets/cloudflare-terraform-token.age`, which
 `dotfiles.tooling.cloudflare.terraformToken` decrypts to
 `cloudflare-terraform-token` in the home's agenix directory. Only mudd's
 home enables it. The token can edit tunnels, Access, R2, DNS, certificates
@@ -509,8 +509,8 @@ tailnet relay and the auto-upgrade daemon turn on for standalone Linux homes.
 
 Every server is published on the public internet at
 `https://<host>-t3.clusters.work` by the `t3code-tunnel` user service, which
-runs the tunnel `t3-<host>` (`server.tunnel.enable`, on by default wherever the
-server runs; see [Public tunnels](#public-tunnels)).
+runs the tunnel `t3-<host>` wherever the server runs (see
+[Public tunnels](#public-tunnels)).
 
 The server's own pairing is the only gate. There is no Cloudflare Access on
 these names: the mobile app cannot sign in to it, and the web client's
@@ -1003,35 +1003,50 @@ name, and runs each as a user service to that port, so traffic never passes
 through the cluster. The host is `dotfiles.tunnels.hostName`, which a
 standalone home sets itself.
 
-No host holds a Cloudflare account credential. clusters-work's Terraform
-owns every tunnel and its DNS record (`terraform/cloudflare/host-tunnels.tf`;
-`docs/cloudflare.md#host-tunnels` there). A tunnel service runs
+No host holds a Cloudflare account credential. A tunnel service runs
 `cloudflared tunnel run` with only that tunnel's token, from
 `secrets/cloudflared-<tunnel>.age`, which only its home and the editors
 decrypt; the token runs that one tunnel and can change nothing in the
 account. The ingress, the loopback port and path, is in the cloudflared
 config the module writes, and Cloudflare holds none.
 
-To publish a new tunnel:
+### The tunnels in Cloudflare
 
-1. In clusters-work, add the tunnel and its public name to
-   `terraform/cloudflare/host-tunnels.json`, then plan and apply.
-2. Here, add `"cloudflared-<tunnel>.age".publicKeys = tunnel "<user>@<host>";`
-   to `secrets/secrets.nix`.
-3. From `secrets/`, write the token from Terraform's output, with `TMPDIR`
-   on the user tmpfs so no plaintext reaches disk:
+OpenTofu in `terraform/tunnels` owns every tunnel and its proxied CNAME. It
+reads the tunnels from the flake, `flake.lib.hostTunnels`: each one any home
+declares in `dotfiles.tunnels.services`, with the home that runs it. There
+is no second list: declaring a service is what creates its tunnel, and
+dropping it makes the plan want to destroy one, which `prevent_destroy`
+refuses until the tunnel leaves the state (`just tunnels state rm`).
 
-   ```sh
-   tunnel=t3-newhost
-   (cd <clusters-work> && just cf-tf output -json host_tunnel_tokens) |
-     jq -j --arg t "$tunnel" '.[$t]' |
-     TMPDIR="$XDG_RUNTIME_DIR" agenix -e "cloudflared-$tunnel.age"
-   ```
+`just tunnels` runs `packages/host-tunnels`, OpenTofu with nixpkgs'
+Cloudflare provider bundled, so nothing is downloaded. It runs on mudd,
+whose home decrypts the Cloudflare token (`cloudflare-terraform-token`, see
+[Terraform's token](#terraforms-token)) and the state's credentials:
 
-A home without its token file fails evaluation, naming the file. ellison
-and wsl have no post-quantum key yet, and proxmox has neither a key nor a
-tunnel, so each sets `dotfiles.t3code.server.tunnel.enable = false` until it
-has both.
+- State is `tunnels/terraform.tfstate` in the private R2 bucket
+  `dotfiles-tfstate`, locked with a lock file. It holds every tunnel's token.
+- `secrets/terraform-state.age` holds the S3 credentials of the Account API
+  Token `dotfiles terraform state (R2 dotfiles-tfstate)`, which may only read
+  and write objects in that bucket. R2 derives them from the token: the
+  access key ID is the token ID, the secret the SHA-256 of its value. The
+  bucket and token live outside the state, which cannot hold them.
+- `checks/host-tunnels` formats and validates the configuration offline, so
+  a nixpkgs bump that breaks it fails CI.
+
+To publish a new tunnel, declare it in a home, commit, then on mudd:
+
+1. `just tunnels plan`, read the plan, and `just tunnels apply`. Apply then
+   seals: it writes `secrets/cloudflared-<tunnel>.age` for every tunnel whose
+   home has a post-quantum key and no token file yet.
+2. For a tunnel new to `secrets/secrets.nix`, the seal prints the line to add,
+   `"cloudflared-<tunnel>.age".publicKeys = tunnel "<user>@<host>";`; add it
+   and run `just tunnels seal`.
+
+A home without its token file fails evaluation, naming the file, unless it
+sets `dotfiles.tunnels.enable = false`: its tunnels then exist but it runs
+none. ellison, wsl and proxmox, parked without a post-quantum key, set it
+until they return and their tokens are sealed.
 
 ## Tailnet relay
 

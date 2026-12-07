@@ -25,7 +25,7 @@
     cloudflare = {
       cli.enable = lib.mkEnableOption "cf, the Cloudflare CLI, and its agent skill";
       apiToken.enable = lib.mkEnableOption "my scoped Cloudflare API token for cf, read from agenix on each run";
-      terraformToken.enable = lib.mkEnableOption "the Cloudflare API token clusters-work's Terraform reads from the agenix directory";
+      terraformToken.enable = lib.mkEnableOption "the Cloudflare API token that clusters-work's Terraform and terraform/tunnels read from the agenix directory";
     };
     simpleStudio.enable = lib.mkEnableOption "SimpleStudio's App Store Connect key and distribution identity, which simple-pipe's TestFlight script signs and uploads with";
     celld.enable = lib.mkEnableOption "celld, the CLI for the cluster's celld fleets, and its agent skill";

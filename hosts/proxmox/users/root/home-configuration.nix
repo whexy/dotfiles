@@ -13,14 +13,16 @@
     # proxmox is on the tailnet, and root is trusted by its Nix daemon.
     nix.ciCache.enable = true;
     agents.antigravity.enable = true;
-    tunnels.hostName = "proxmox";
+    tunnels = {
+      hostName = "proxmox";
+      # No post-quantum key yet, so no tunnel token to run its tunnel with
+      # (secrets/secrets.nix offline).
+      enable = false;
+    };
     t3code = {
       server = {
         enable = true;
         tailnet.enable = true;
-        # proxmox has neither a tunnel nor a post-quantum key; both come
-        # when it returns (AGENTS.md#public-tunnels).
-        tunnel.enable = false;
       };
       pair.enable = true;
     };
