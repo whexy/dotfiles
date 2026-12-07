@@ -119,6 +119,89 @@ in
 
     (lib.mkIf cfg.fwupd.enable { services.fwupd.enable = true; })
 
+    (lib.mkIf cfg.hardwareWatchdog.enable {
+      systemd.settings.Manager = {
+        RuntimeWatchdogSec = "1min";
+        RebootWatchdogSec = "10min";
+      };
+      # A panic, oops or lockup reboots within seconds rather than waiting
+      # for the hardware watchdog to notice.
+      boot.kernel.sysctl = {
+        "kernel.panic" = 10;
+        "kernel.panic_on_oops" = 1;
+        "kernel.softlockup_panic" = 1;
+        "kernel.hardlockup_panic" = 1;
+      };
+    })
+
+    (lib.mkIf cfg.bootAssessment.enable {
+      boot.loader.systemd-boot.bootCounting = {
+        enable = true;
+        tries = cfg.bootAssessment.tries;
+      };
+
+      # boot-complete.target, which marks the boot entry good, waits for the
+      # host to be reachable: a generation that boots but cannot get back
+      # online is never blessed, and the internet watchdog's reboots spend
+      # its tries until systemd-boot falls back to the last good one.
+      systemd.services.boot-health = {
+        description = "Wait for internet${lib.optionalString config.services.tailscale.enable " and the tailnet"} before marking this boot good";
+        requiredBy = [ "boot-complete.target" ];
+        before = [ "boot-complete.target" ];
+        serviceConfig = {
+          Type = "oneshot";
+          RemainAfterExit = true;
+          TimeoutStartSec = "infinity";
+          ExecStart = lib.getExe (
+            pkgs.writeShellApplication {
+              name = "boot-health";
+              runtimeInputs = [
+                pkgs.coreutils
+                pkgs.iputils
+                pkgs.jq
+              ]
+              ++ lib.optional config.services.tailscale.enable config.services.tailscale.package;
+              text = ''
+                targets=(${lib.escapeShellArgs config.dotfiles.network.internetWatchdog.targets})
+                online() {
+                  local target
+                  for target in "''${targets[@]}"; do
+                    if ping -n -q -c 1 -W 5 "$target" >/dev/null 2>&1; then
+                      return 0
+                    fi
+                  done
+                  return 1
+                }
+                tailnet() {
+                  ${
+                    if config.services.tailscale.enable then
+                      ''
+                        tailscale status --json 2>/dev/null |
+                          jq -e '.BackendState == "Running" and .Self.Online == true' >/dev/null
+                      ''
+                    else
+                      "true"
+                  }
+                }
+                until online && tailnet; do
+                  sleep 15
+                done
+                echo "online; this boot is good"
+              '';
+            }
+          );
+        };
+      };
+    })
+
+    (lib.mkIf cfg.diskHealth.enable {
+      services.smartd.enable = true;
+      services.btrfs.autoScrub = {
+        enable = lib.any (fs: fs.fsType == "btrfs") (lib.attrValues config.fileSystems);
+        interval = "monthly";
+      };
+    })
+
     (lib.mkIf cfg.bootvine.enable {
       services.bootvine.enable = true;
       # bootvine silences the console only once it starts; this keeps the
