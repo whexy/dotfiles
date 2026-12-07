@@ -98,28 +98,7 @@ args@{
       };
     };
 
-    spark = {
-      enable = lib.mkEnableOption "the Spark skill, which searches and reads mail through the `spark` CLI that Spark Desktop installs";
-      server = {
-        enable = lib.mkEnableOption ''
-          spark-mcp, which serves Spark Desktop's email-reading tools to MCP
-          clients off this Mac. A Cloudflare tunnel publishes it at
-          `https://<host>-spark.clusters.work/mcp` (`flake.lib.publicHost`),
-          behind a Cloudflare Access application that admits clients by
-          OAuth or service token
-        '';
-        accessAud = lib.mkOption {
-          type = lib.types.nullOr lib.types.str;
-          default = null;
-          description = ''
-            AUD tag of the Cloudflare Access application covering this host's
-            spark-mcp hostname. The server admits only requests carrying an
-            Access assertion for it. The tag identifies the application; it
-            is not a secret.
-          '';
-        };
-      };
-    };
+    spark.enable = lib.mkEnableOption "the Spark skill, which searches and reads mail through the `spark` CLI that Spark Desktop installs";
 
     formalVerification.enable = lib.mkEnableOption "formal verification with TLA+, and the skills that choose a verifier and keep its checks in step with the code";
     transcribe.enable = lib.mkEnableOption "transcribe, which turns recordings into WeType or word-timed whisper-1 transcripts, with its skill";

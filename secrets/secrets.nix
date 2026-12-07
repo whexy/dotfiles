@@ -129,7 +129,6 @@ in
     inherit (homes) "wenxuan@mars" "wenxuan@venus" "root@b3srv0";
   };
   # The offline homes have no tunnel token until each has a post-quantum key.
-  "cloudflared-spark-sheridan.age".publicKeys = tunnel "whexy@sheridan";
   "cloudflared-t3-b3srv0.age".publicKeys = tunnel "root@b3srv0";
   "cloudflared-t3-chicago.age".publicKeys = tunnel "whexy@chicago";
   "cloudflared-t3-deimos.age".publicKeys = tunnel "whexy@deimos";

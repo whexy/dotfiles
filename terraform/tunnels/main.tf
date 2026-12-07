@@ -1,7 +1,7 @@
-# Each home publishes a loopback service (its T3 Code server, sheridan's
-# spark-mcp) through a tunnel of its own, so traffic never passes through the
-# cluster. modules/home/tunnels runs each with only its token and keeps the
-# ingress in a local config, so the tunnel here holds none.
+# Each home publishes a loopback service (such as its T3 Code server) through
+# a tunnel of its own, so traffic never passes through the cluster.
+# modules/home/tunnels runs each with only its token and keeps the ingress in
+# a local config, so the tunnel here holds none.
 resource "cloudflare_zero_trust_tunnel_cloudflared" "host" {
   for_each = var.tunnels
 
