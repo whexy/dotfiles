@@ -1,4 +1,4 @@
-// OpenCode plugin: a provider per model gateway (CLIProxyAPI and magpie),
+// OpenCode plugin: a provider per model gateway (CLIProxyAPI),
 // each with the gateway's live model list.
 //
 // A gateway's model list comes from its Codex model catalog (`catalogUrl`),
@@ -15,9 +15,8 @@
 //
 // OpenCode decodes and replays provider-hosted web search but never declares
 // the tool, so it is added on the wire when the model's route hands it to a
-// provider that runs it: on CLIProxyAPI the route is `owned_by` in the
-// OpenAI-shaped list, and magpie searches for every model on Responses and
-// Messages. Every other model gets OpenCode's own `websearch` tool, backed by
+// provider that runs it: the route is `owned_by` in the OpenAI-shaped list,
+// and `searchRoutes` names the routes that search. Every other model gets OpenCode's own `websearch` tool, backed by
 // the cluster's SearXNG behind the gateways' Cloudflare Access service token.
 //
 // A gateway reached at its public origin (`access`) takes that token's
@@ -41,14 +40,6 @@ const PATHS = {
   "@opencode/ai/providers/openai-compatible": "/v1",
 };
 const FALLBACK = "@opencode/ai/providers/openai-compatible";
-// Packages whose requests the hooks below add a hosted search tool to, for a
-// gateway that searches on every route.
-const SEARCH_PACKAGES = new Set([
-  "@opencode/ai/providers/openai/responses",
-  "@opencode/ai/providers/anthropic",
-  "@opencode/ai/providers/xai",
-  "@opencode/ai/providers/meta/responses",
-]);
 // Codex's live mode; its cached mode (`false`) searches only OpenAI's index.
 const RESPONSES_SEARCH = { type: "web_search", external_web_access: true };
 const MESSAGES_SEARCH = { type: "web_search_20250305", name: "web_search" };
@@ -233,16 +224,10 @@ function effortVariant(entry, pkg, effort) {
   }
 }
 
-// The ID the model's upstream knows it by.
-function upstreamId(gateway, id) {
-  return gateway.qualifiedIds ? id.slice(id.indexOf("/") + 1) : id;
-}
-
 function proxyModel(editor, gatewayIds, gateway, served) {
   const id = served.id;
-  const upstream = upstreamId(gateway, id);
-  const match = catalogEntry(editor, gatewayIds, upstream);
-  const chatgpt = upstream.startsWith("gpt-");
+  const match = catalogEntry(editor, gatewayIds, id);
+  const chatgpt = id.startsWith("gpt-");
   const pkg = chatgpt
     ? "@opencode/ai/providers/openai/responses"
     : (match?.pkg ?? FALLBACK);
@@ -377,15 +362,14 @@ async function setupGateway(ctx, options, gatewayIds, gateway) {
     credentials: undefined,
     served: [],
     owners: new Map(),
-    packages: new Map(),
   };
-  const routes = gateway.searchRoutes && new Set(gateway.searchRoutes);
+  const routes = new Set(gateway.searchRoutes);
 
   const refresh = async () => {
     const credentials = await readCredentials(options, gateway);
     const [served, owners] = await Promise.all([
       fetchServed(gateway, credentials),
-      routes ? fetchOwners(gateway, credentials) : new Map(),
+      fetchOwners(gateway, credentials),
     ]);
     const changed =
       JSON.stringify(served) !== JSON.stringify(state.served) ||
@@ -406,7 +390,6 @@ async function setupGateway(ctx, options, gatewayIds, gateway) {
     const models = state.served.map((served) =>
       proxyModel(editor, gatewayIds, gateway, served),
     );
-    state.packages = new Map(models.map((model) => [model.id, model.package]));
     editor.add({
       info: {
         id: gateway.id,
@@ -427,10 +410,7 @@ async function setupGateway(ctx, options, gatewayIds, gateway) {
     });
   });
 
-  const hosted = (model) =>
-    routes
-      ? routes.has(state.owners.get(model.id))
-      : SEARCH_PACKAGES.has(state.packages.get(model.id));
+  const hosted = (model) => routes.has(state.owners.get(model.id));
   // A model with hosted search keeps only that one.
   for (const name of ["context", "compaction"]) {
     await ctx.session.hook(

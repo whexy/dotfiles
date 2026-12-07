@@ -1,4 +1,4 @@
-# The model gateways agents reach: CLIProxyAPI and magpie.
+# The model gateways agents reach: CLIProxyAPI.
 #
 # Each has a tailnet origin, and a public one behind a Cloudflare Access
 # application, where every request also needs its service-token headers
@@ -55,20 +55,13 @@ let
         type = lib.types.str;
         description = "The catalog on the public origin.";
       };
-      qualifiedIds = lib.mkOption {
-        type = lib.types.bool;
-        description = "Whether model IDs are `<provider>/<model>` rather than the upstream's own.";
-      };
       websockets = lib.mkOption {
         type = lib.types.bool;
         description = "Whether the gateway serves Responses over a WebSocket.";
       };
       searchRoutes = lib.mkOption {
-        type = lib.types.nullOr (lib.types.listOf lib.types.str);
-        description = ''
-          Routes (`owned_by` in /v1/models) whose models search with a hosted
-          search tool; null when every model can.
-        '';
+        type = lib.types.listOf lib.types.str;
+        description = "Routes (`owned_by` in /v1/models) whose models search with a hosted search tool.";
       };
       relayPort = lib.mkOption {
         type = lib.types.port;
@@ -167,7 +160,7 @@ in
       type = lib.types.attrsOf gateway;
       readOnly = true;
       description = "The gateways, keyed by the provider ID each agent registers them under.";
-      defaultText = lib.literalMD "CLIProxyAPI and magpie";
+      defaultText = lib.literalMD "CLIProxyAPI";
       default = {
         cliproxyapi = rec {
           name = "CLIProxyAPI";
@@ -177,7 +170,6 @@ in
           # `client_version` selects the Codex catalog over OpenAI's list.
           catalogPath = "/v1/models?client_version=${pkgs.llm-agents.codex.version}";
           catalogUrl = baseUrl + catalogPath;
-          qualifiedIds = false;
           websockets = true;
           relayPort = 47301;
           # Antigravity drops the hosted search tool, and Chat Completions
@@ -189,24 +181,6 @@ in
             "xai"
           ];
         };
-        magpie = rec {
-          name = "magpie";
-          baseUrl = "https://magpie.clusters.work";
-          tailnetUrl = "https://${flake.lib.tailnetHost "magpie"}";
-          apiKeyPath = secretPath "magpie-api-key";
-          # /v1/models ignores `client_version` and answers OpenAI's list.
-          catalogPath = "/v1/codex/models";
-          catalogUrl = baseUrl + catalogPath;
-          # Every model is `<magpie provider>/<model>`, such as
-          # `claude/claude-opus-5-5`; the part after the slash is the upstream's ID.
-          qualifiedIds = true;
-          # Responses over a WebSocket is refused with 426.
-          websockets = false;
-          # A provider that cannot search itself is answered by magpie's own
-          # search.
-          searchRoutes = null;
-          relayPort = 47302;
-        };
       };
     };
 
@@ -216,8 +190,6 @@ in
       description = "The `age.secrets` every consumer of the gateways declares.";
       default = {
         ai-proxy-api-key.file = ../../../secrets/ai-proxy-api-key.age;
-        # A magpie gateway key, made under Gateway → Gateway keys in its web UI.
-        magpie-api-key.file = ../../../secrets/magpie-api-key.age;
       };
     };
 

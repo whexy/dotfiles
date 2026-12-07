@@ -12,7 +12,6 @@ let
     id: gateway:
     let
       endpoint = llmGateways.routes.${id};
-      extra = extras.${id} or { };
     in
     endpoint.relayCheck
     // {
@@ -32,19 +31,8 @@ let
           requires_openai_auth = false;
           env_key = "OPENAI_API_KEY";
           env_http_headers = endpoint.secretHeaders;
-        }
-        // extra.provider or { };
-      }
-      // extra.settings or { };
+        };
+      };
     };
-
-  extras.magpie = {
-    # Without a model Codex starts on the catalog's first, and magpie ranks
-    # its routing groups first.
-    settings.model = "codex/gpt-6.1-sol";
-    # Codex offers its image tool and web.run search only to a provider
-    # carrying this header, as magpie's own Codex config does.
-    provider.http_headers."x-openai-actor-authorization" = "magpie";
-  };
 in
 lib.mapAttrsToList gatewayEntry llmGateways.gateways ++ [ { label = "default (ChatGPT login)"; } ]

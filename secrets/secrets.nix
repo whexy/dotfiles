@@ -118,7 +118,6 @@ in
       "wenxuan@venus"
     ]
   );
-  "magpie-api-key.age".publicKeys = toPq homes;
   "openai-api-key.age".publicKeys = toPq homes;
   "t3-push-host-token.age".publicKeys = toPq homes;
   # Bearer token for wetype-asr (clusters-work), for the transcribe CLI.

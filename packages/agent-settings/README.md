@@ -1,23 +1,21 @@
 # Agent settings
 
 Use `claude-select` or `codex-select` to choose a model gateway
-configuration (CLIProxyAPI or magpie), save it, and launch. The searchable terminal UI provides config actions at the
-bottom. Ordinary `claude` and `codex` never open a picker, even with a
+configuration (CLIProxyAPI), save it, and launch. The searchable terminal UI
+provides config actions at the bottom. Ordinary `claude` and `codex` never open a picker, even with a
 terminal and no arguments.
 
 ## Config manager
 
 Type to search, use the arrow keys to choose, and press Enter to save and
-launch. Choose **cliproxyapi (default models)** or **magpie (default models)**
-to configure that gateway's endpoint and authentication while clearing previous
-model and role overrides. Choose **default (claude.ai login)** or **default
+launch. Choose **cliproxyapi (default models)** to configure the gateway's
+endpoint and authentication while clearing previous model and role overrides. Choose **default (claude.ai login)** or **default
 (ChatGPT login)** to remove the gateway overrides and use the agent's own OAuth
 login.
 
 `claude-select` also lists every model each gateway's Codex catalog lists when
-the picker opens (CLIProxyAPI: `GET /v1/models?client_version=<codexVersion>`;
-magpie: `GET /v1/codex/models`), by its catalog display name (falling back to
-the model ID). The chosen model fills every Claude Code role; choose **fusion**
+the picker opens (`GET /v1/models?client_version=<codexVersion>`), by its
+catalog display name (falling back to the model ID). The chosen model fills every Claude Code role; choose **fusion**
 to pick a model per role instead, among the main model's gateway. A saved model
 stays selected after it leaves the gateway's list, and requests to it fail until
 you choose another. When a list cannot be fetched, the picker shows why and

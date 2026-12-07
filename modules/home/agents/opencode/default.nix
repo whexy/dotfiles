@@ -18,8 +18,7 @@ let
   };
 in
 {
-  # A gateway's provider ID prefixes the model; magpie serves the Claude
-  # subscription as its `claude` provider, as in `magpie/claude/claude-opus-5-5`.
+  # A gateway's provider ID prefixes the model.
   options.dotfiles.agents.opencode = {
     model = lib.mkOption {
       type = lib.types.str;

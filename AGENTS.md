@@ -121,16 +121,16 @@ Antigravity CLI (`agy`), each in a module of its own that declares its entry in
 model picker agent-settings runs for it. `harnesses.nix` renders every entry
 the same way. They take what they share from options, never from each other:
 
-- `dotfiles.llmGateways` (`modules/home/llm-gateways`): the model gateways,
-  CLIProxyAPI and magpie, and `routes`, how agents reach each: homes on the
-  tailnet (`tailnet.enable`, from the host's Tailscale; proxmox sets it
-  itself) reach their tailnet origins directly, homes with a
-  [tailnet relay](#tailnet-relay) through it, and only a home on neither the
-  public origins behind Cloudflare Access. OpenCode takes the tailnet origins
-  on the tailnet and the public ones elsewhere, relay homes included.
+- `dotfiles.llmGateways` (`modules/home/llm-gateways`): the model gateway,
+  CLIProxyAPI, and `routes`, how agents reach it: homes on the tailnet
+  (`tailnet.enable`, from the host's Tailscale; proxmox sets it itself) reach
+  its tailnet origin directly, homes with a [tailnet relay](#tailnet-relay)
+  through the relay, and only a home on neither the public origin behind
+  Cloudflare Access. OpenCode takes the tailnet origin on the tailnet and the
+  public one elsewhere, relay homes included.
 - `dotfiles.cloudflareAccess.serviceToken` (`modules/home/cloudflare-access`):
-  the Cloudflare Access service token in front of the gateways' public
-  origins, SearXNG and zepbound. A consumer sets `enable` in its own gate and reads
+  the Cloudflare Access service token in front of the gateway's public
+  origin, SearXNG and zepbound. A consumer sets `enable` in its own gate and reads
   `idPath` and `secretPath`.
 - `dotfiles.agents.launcher`: the git config and shell lines every launcher
   runs before its agent.
@@ -1068,8 +1068,8 @@ loopback port to a tailnet HTTPS origin, opening the TLS itself. A feature adds
 its forward where the relay is enabled:
 
 - `dotfiles.llmGateways.relay`: Claude Code, Codex and agy reach CLIProxyAPI
-  and magpie at their tailnet origins, with no Cloudflare Access. OpenCode
-  stays on the public origins, since its plugin does not check who holds the
+  at its tailnet origin, with no Cloudflare Access. OpenCode stays on the
+  public origin, since its plugin does not check who holds the
   relay's port.
 - Atuin syncs with `atuin.at-basking.ts.net`.
 - The `wechat` CLI reaches the WeChat relay.
