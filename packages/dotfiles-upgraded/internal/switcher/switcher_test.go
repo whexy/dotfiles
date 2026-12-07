@@ -181,13 +181,7 @@ func TestTimeoutKillsProcessGroupAndReleasesLock(t *testing.T) {
 					t.Fatal("escaped process was signaled outside the rebuild group")
 				}
 			} else {
-				deadline := time.Now().Add(2 * time.Second)
-				for processRunning(pid) {
-					if time.Now().After(deadline) {
-						t.Fatalf("descendant %d survived", pid)
-					}
-					time.Sleep(10 * time.Millisecond)
-				}
+				waitGone(t, pid)
 			}
 			if err := unrelated.Process.Signal(syscall.Signal(0)); err != nil {
 				t.Fatalf("unrelated process was killed: %v", err)
@@ -214,6 +208,19 @@ func processRunning(pid int) bool {
 		}
 	}
 	return true
+}
+
+// waitGone allows for SIGKILL's asynchronous delivery: the group signal
+// returns before the kernel tears the descendant down.
+func waitGone(t *testing.T, pid int) {
+	t.Helper()
+	deadline := time.Now().Add(2 * time.Second)
+	for processRunning(pid) {
+		if time.Now().After(deadline) {
+			t.Fatalf("descendant %d survived", pid)
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
 }
 
 func TestCanceledContextDoesNotStartRebuild(t *testing.T) {
@@ -277,9 +284,7 @@ func TestCallerCancellationKillsGroup(t *testing.T) {
 	case <-time.After(terminationGrace + 3*time.Second):
 		t.Fatal("caller cancellation did not return")
 	}
-	if processRunning(pid) {
-		t.Fatal("descendant survived caller cancellation")
-	}
+	waitGone(t, pid)
 	lockCtx, cancelLock := context.WithTimeout(context.Background(), time.Second)
 	defer cancelLock()
 	unlock, err := lock(lockCtx, e.LockPath)
