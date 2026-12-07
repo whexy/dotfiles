@@ -19,6 +19,9 @@
 // OpenAI-shaped list, and magpie searches for every model on Responses and
 // Messages. Every other model gets OpenCode's own `websearch` tool, backed by
 // the cluster's SearXNG behind the gateways' Cloudflare Access service token.
+//
+// A gateway reached at its public origin (`access`) takes that token's
+// headers too; one reached at its tailnet origin takes only its API key.
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 
@@ -63,16 +66,20 @@ async function readSecret(cat, path) {
   return secret;
 }
 
-async function readCredentials(options, gateway) {
-  const [apiKey, id, secret] = await Promise.all([
-    readSecret(options.cat, gateway.apiKeyPath),
+async function readAccessHeaders(options) {
+  const [id, secret] = await Promise.all([
     readSecret(options.cat, options.cfAccessIdPath),
     readSecret(options.cat, options.cfAccessSecretPath),
   ]);
-  return {
-    apiKey,
-    headers: { "CF-Access-Client-Id": id, "CF-Access-Client-Secret": secret },
-  };
+  return { "CF-Access-Client-Id": id, "CF-Access-Client-Secret": secret };
+}
+
+async function readCredentials(options, gateway) {
+  const [apiKey, headers] = await Promise.all([
+    readSecret(options.cat, gateway.apiKeyPath),
+    gateway.access ? readAccessHeaders(options) : {},
+  ]);
+  return { apiKey, headers };
 }
 
 async function fetchJson(gateway, url, credentials) {
@@ -503,14 +510,8 @@ export default {
         id: "searxng",
         name: "SearXNG",
         execute: async ({ query }, { signal }) => {
-          // Every gateway presents the same service token.
-          const headers = running.find(({ state }) => state.credentials)?.state
-            .credentials.headers;
-          if (!headers) {
-            throw new Error(
-              "dotfiles.proxy: Cloudflare Access token not loaded",
-            );
-          }
+          // Read on each search: the gateways may hold no Access token.
+          const headers = await readAccessHeaders(options);
           return searxng(options.searchUrl, headers, query, signal);
         },
       });

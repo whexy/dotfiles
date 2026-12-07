@@ -12,7 +12,7 @@
     autoUpgrade.enable = true;
     # proxmox is on the tailnet, and root is trusted by its Nix daemon.
     nix.ciCache.enable = true;
-    agents.antigravity.enable = true;
+    llmGateways.tailnet.enable = true;
     tunnels = {
       hostName = "proxmox";
       # No post-quantum key yet, so no tunnel token to run its tunnel with

@@ -2,6 +2,7 @@
   pkgs,
   lib,
   gateways,
+  tailnet,
   access,
   policy,
   model,
@@ -27,9 +28,23 @@
       options = {
         cfAccessIdPath = access.idPath;
         cfAccessSecretPath = access.secretPath;
-        # The plugin reaches the public origins only.
+        # Tailnet origins on the tailnet, else the public ones behind Access:
+        # on a relay home, the plugin does not check who holds the relay's
+        # port, so it stays on the public origins there.
         gateways = lib.mapAttrsToList (
-          id: gateway: removeAttrs gateway [ "relayPort" ] // { inherit id; }
+          id: gateway:
+          removeAttrs gateway [
+            "relayPort"
+            "tailnetUrl"
+          ]
+          // {
+            inherit id;
+            access = !tailnet;
+          }
+          // lib.optionalAttrs tailnet {
+            baseUrl = gateway.tailnetUrl;
+            catalogUrl = gateway.tailnetUrl + gateway.catalogPath;
+          }
         ) gateways;
         # /bin/cat does not exist on NixOS.
         cat = "${pkgs.coreutils}/bin/cat";

@@ -1,13 +1,13 @@
 # The model gateways agents reach: CLIProxyAPI and magpie.
 #
-# Both are published on the public internet behind one Cloudflare Access
-# application, so every request needs its service-token headers
-# (`dotfiles.cloudflareAccess.serviceToken`) in addition to the gateway's own
-# API key. Homes with a tailnet relay (`relay`) reach their tailnet origins
-# instead, where only the API key applies. The keys are agenix secrets; each
-# consumer declares `secrets` in its own gate, reads the files at run time,
-# and sends them its own way.
-{
+# Each has a tailnet origin, and a public one behind a Cloudflare Access
+# application, where every request also needs its service-token headers
+# (`dotfiles.cloudflareAccess.serviceToken`). A home on the tailnet
+# (`tailnet`) reaches the tailnet origins directly, one with a tailnet relay
+# (`relay`) through its relay, and only a home on neither the public ones.
+# The API keys are agenix secrets; each consumer declares `secrets` in its own
+# gate, reads the files at run time, and sends them its own way.
+args@{
   config,
   lib,
   pkgs,
@@ -105,10 +105,19 @@ let
       };
       replacedBaseUrls = lib.mkOption {
         type = lib.types.listOf lib.types.str;
-        description = "The other route's origin, which a saved selection may still name.";
+        description = "The other routes' origins, which a saved selection may still name.";
       };
     };
   };
+
+  relayUrl = gateway: "http://127.0.0.1:${toString gateway.relayPort}";
+  otherOrigins =
+    gateway: own:
+    lib.filter (url: url != own) [
+      gateway.baseUrl
+      gateway.tailnetUrl
+      (relayUrl gateway)
+    ];
 
   # The access headers' values never reach the store: clients read the
   # variables from the agenix paths at run time.
@@ -123,8 +132,16 @@ let
       "CF-Access-Client-Secret" = "CF_ACCESS_CLIENT_SECRET";
     };
     relayCheck = { };
-    # The relay forward's URL; a home without the relay defines no forward.
-    replacedBaseUrls = [ "http://127.0.0.1:${toString gateway.relayPort}" ];
+    replacedBaseUrls = otherOrigins gateway gateway.baseUrl;
+  };
+
+  tailnetRoute = gateway: {
+    baseUrl = gateway.tailnetUrl;
+    catalogUrl = gateway.tailnetUrl + gateway.catalogPath;
+    secrets = { };
+    secretHeaders = { };
+    relayCheck = { };
+    replacedBaseUrls = otherOrigins gateway gateway.tailnetUrl;
   };
 
   relayRoute =
@@ -141,7 +158,7 @@ let
         listeners = [ forward.address ];
         listenerCheck = relay.checker;
       };
-      replacedBaseUrls = [ gateway.baseUrl ];
+      replacedBaseUrls = otherOrigins gateway forward.url;
     };
 in
 {
@@ -204,6 +221,17 @@ in
       };
     };
 
+    tailnet.enable = lib.mkOption {
+      type = lib.types.bool;
+      default = args.osConfig.dotfiles.network.tailscale.enable or false;
+      defaultText = lib.literalExpression "osConfig.dotfiles.network.tailscale.enable or false";
+      description = ''
+        Whether this home is on the tailnet, so that every agent reaches the
+        gateways' tailnet origins directly, with no Cloudflare Access. A
+        standalone home on the tailnet sets it itself.
+      '';
+    };
+
     relay = {
       enable = lib.mkOption {
         type = lib.types.bool;
@@ -222,10 +250,16 @@ in
       type = lib.types.attrsOf route;
       readOnly = true;
       default = lib.mapAttrs (
-        id: gateway: if cfg.relay.enable then relayRoute id gateway else publicRoute gateway
+        id: gateway:
+        if cfg.relay.enable then
+          relayRoute id gateway
+        else if cfg.tailnet.enable then
+          tailnetRoute gateway
+        else
+          publicRoute gateway
       ) cfg.gateways;
-      defaultText = lib.literalMD "the relay route of each gateway where `relay.enable` is set, otherwise its public route";
-      description = "How the agents that follow `relay.enable` reach each gateway, keyed like `gateways`.";
+      defaultText = lib.literalMD "each gateway's relay route where `relay.enable` is set, its tailnet route where `tailnet.enable` is, otherwise its public route";
+      description = "How Claude Code, Codex and agy reach each gateway, keyed like `gateways`.";
     };
   };
 

@@ -11,6 +11,7 @@ let
     inherit pkgs lib;
     inherit (cfg.opencode) model smallModel;
     inherit (config.dotfiles.llmGateways) gateways;
+    tailnet = config.dotfiles.llmGateways.tailnet.enable;
     access = config.dotfiles.cloudflareAccess.serviceToken;
     policy = flake.lib.agentPolicy;
     mcpServers = cfg.mcp.rendered.opencode;

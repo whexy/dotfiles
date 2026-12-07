@@ -122,12 +122,15 @@ model picker agent-settings runs for it. `harnesses.nix` renders every entry
 the same way. They take what they share from options, never from each other:
 
 - `dotfiles.llmGateways` (`modules/home/llm-gateways`): the model gateways,
-  CLIProxyAPI and magpie, and `routes`, how agents reach each: homes with a
-  [tailnet relay](#tailnet-relay) reach their tailnet origins, others the
-  public ones.
+  CLIProxyAPI and magpie, and `routes`, how agents reach each: homes on the
+  tailnet (`tailnet.enable`, from the host's Tailscale; proxmox sets it
+  itself) reach their tailnet origins directly, homes with a
+  [tailnet relay](#tailnet-relay) through it, and only a home on neither the
+  public origins behind Cloudflare Access. OpenCode takes the tailnet origins
+  on the tailnet and the public ones elsewhere, relay homes included.
 - `dotfiles.cloudflareAccess.serviceToken` (`modules/home/cloudflare-access`):
-  the Cloudflare Access service token in front of the gateways, SearXNG and
-  zepbound. A consumer sets `enable` in its own gate and reads
+  the Cloudflare Access service token in front of the gateways' public
+  origins, SearXNG and zepbound. A consumer sets `enable` in its own gate and reads
   `idPath` and `secretPath`.
 - `dotfiles.agents.launcher`: the git config and shell lines every launcher
   runs before its agent.
@@ -145,9 +148,8 @@ Every agent reads `global-rules.md`, linked into its own config directory
 Antigravity's own Gemini models and sends no Cloudflare Access headers:
 
 - It takes CLIProxyAPI's tailnet origin, or the relay where the home has one,
-  so it is on (`dotfiles.agents.antigravity.enable`) wherever the host runs
-  Tailscale or the relay. A standalone home on the tailnet sets it itself
-  (proxmox).
+  so it is on (`dotfiles.agents.antigravity.enable`) wherever the home is on
+  the tailnet (`dotfiles.llmGateways.tailnet.enable`) or runs the relay.
 - It asks for models without their effort suffix, and sends the effort as the
   request's thinking level. CLIProxyAPI's live config
   (`oauth.model-alias.antigravity`, on its volume, not in clusters-work)
@@ -1057,9 +1059,10 @@ servers mars and venus, on the tailnet as a userspace (tsnet) node, `<hostName>`
 loopback port to a tailnet HTTPS origin, opening the TLS itself. A feature adds
 its forward where the relay is enabled:
 
-- `dotfiles.llmGateways.relay`: Claude Code and Codex reach CLIProxyAPI and
-  magpie at their tailnet origins, with no Cloudflare Access. OpenCode and
-  its search stay on the public origin.
+- `dotfiles.llmGateways.relay`: Claude Code, Codex and agy reach CLIProxyAPI
+  and magpie at their tailnet origins, with no Cloudflare Access. OpenCode
+  stays on the public origins, since its plugin does not check who holds the
+  relay's port.
 - Atuin syncs with `atuin.at-basking.ts.net`.
 - The `wechat` CLI reaches the WeChat relay.
 - `transcribe` reaches wetype-asr, its default backend.

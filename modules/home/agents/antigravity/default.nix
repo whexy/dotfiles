@@ -12,7 +12,7 @@
   lib,
   pkgs,
   ...
-}@args:
+}:
 let
   cfg = config.dotfiles.agents;
   gateways = config.dotfiles.llmGateways;
@@ -46,12 +46,11 @@ in
 {
   options.dotfiles.agents.antigravity.enable = lib.mkOption {
     type = lib.types.bool;
-    default = (args.osConfig.dotfiles.network.tailscale.enable or false) || gateways.relay.enable;
-    defaultText = lib.literalExpression "osConfig.dotfiles.network.tailscale.enable or false || config.dotfiles.llmGateways.relay.enable";
+    default = gateways.tailnet.enable || gateways.relay.enable;
+    defaultText = lib.literalExpression "config.dotfiles.llmGateways.tailnet.enable || config.dotfiles.llmGateways.relay.enable";
     description = ''
       Whether to install the Antigravity CLI (`agy`). It needs CLIProxyAPI's
-      tailnet origin or the tailnet relay, so a standalone home on the
-      tailnet sets it itself.
+      tailnet origin or the tailnet relay.
     '';
   };
 
