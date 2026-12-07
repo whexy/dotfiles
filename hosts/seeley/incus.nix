@@ -4,6 +4,7 @@
 # runs tailscaled on its own pinned port behind this host's masquerade and
 # leases that port here, so peers without a port mapping of their own still
 # reach it directly.
+{ config, ... }:
 let
   bridge = "incusbr0";
   subnet = "10.77.0.0/24";
@@ -32,6 +33,9 @@ in
     profiles = [
       {
         name = "default";
+        # A watchdog the guest's systemd pets: QEMU resets a frozen guest,
+        # and Incus starts it again. Applies at the instance's next start.
+        config."raw.qemu" = "-device i6300esb";
         devices = {
           eth0 = {
             name = "eth0";
@@ -76,6 +80,32 @@ in
       allow 1024-65535 ${subnet} 1024-65535
       deny 0-65535 0.0.0.0/0 0-65535
     '';
+  };
+
+  # boot.autostart acts only when incusd starts. An instance that stops on
+  # its own (QEMU killed or crashed) would stay down with nobody here to
+  # start it; to stop one on purpose, set its boot.autostart to false first.
+  systemd.services.incus-keepalive = {
+    description = "Start Incus instances that should be running";
+    after = [ "incus.service" ];
+    requires = [ "incus.service" ];
+    path = [ config.virtualisation.incus.package.client ];
+    script = ''
+      incus list --format csv --columns ns | while IFS=, read -r name status; do
+        if [ "$status" = STOPPED ] && [ "$(incus config get "$name" boot.autostart)" = true ]; then
+          echo "starting $name"
+          incus start "$name" || true
+        fi
+      done
+    '';
+    serviceConfig.Type = "oneshot";
+  };
+  systemd.timers.incus-keepalive = {
+    wantedBy = [ "timers.target" ];
+    timerConfig = {
+      OnBootSec = "5min";
+      OnUnitInactiveSec = "1min";
+    };
   };
 
   # miniupnpd exits when its listening interface is missing, and incusd

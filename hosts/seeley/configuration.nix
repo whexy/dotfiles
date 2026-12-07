@@ -41,6 +41,12 @@
     system = {
       autoUpgrade.enable = true;
       fwupd.enable = true;
+      # Nobody can reach the desk, so every failure has to recover on its
+      # own: a frozen kernel is reset by the hardware watchdog, and a
+      # generation that cannot come back online is rolled back at boot.
+      hardwareWatchdog.enable = true;
+      bootAssessment.enable = true;
+      diskHealth.enable = true;
     };
     # A lab desktop that mostly serves as a headless server, on someone
     # else's power bill.
@@ -51,7 +57,23 @@
     # Published container ports would otherwise be open on the public
     # campus address.
     virtualization.docker.publishAddress = "127.0.0.1";
-    network.internetWatchdog.enable = true;
+    # A wedged NIC is reset first, then the host reboots, backing off while
+    # the outage lasts.
+    network.internetWatchdog = {
+      enable = true;
+      linkReset = {
+        enable = true;
+        interface = "enp0s31f6";
+      };
+    };
+    network.tailscale.watchdog = {
+      enable = true;
+      peers = [
+        "k8s-3"
+        "vps-01"
+        "vps-02"
+      ];
+    };
   };
 
   system.stateVersion = "26.05";
