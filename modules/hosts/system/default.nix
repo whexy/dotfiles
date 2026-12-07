@@ -39,6 +39,29 @@ in
 
     fwupd.enable = lib.mkEnableOption "Linux Vendor firmware service";
 
+    hardwareWatchdog.enable = lib.mkEnableOption ''
+      the hardware watchdog (NixOS only): systemd pets it, so the machine
+      resets itself if the kernel or PID 1 freezes, and a reboot that hangs
+      on the way down is forced after 10 minutes. The kernel also reboots
+      on a panic, oops or lockup. For unattended machines with a watchdog
+      device'';
+
+    bootAssessment = {
+      enable = lib.mkEnableOption ''
+        systemd-boot boot counting (NixOS only): a new generation is marked
+        good only once the host is back on the internet (and the tailnet,
+        with Tailscale on), and one that fails `tries` boots in a row is
+        skipped for the last good generation. Pair it with the internet
+        watchdog, whose reboots spend the tries'';
+      tries = lib.mkOption {
+        type = lib.types.ints.positive;
+        default = 3;
+        description = "Boots a new generation gets to come online before it is considered bad.";
+      };
+    };
+
+    diskHealth.enable = lib.mkEnableOption "SMART monitoring of every disk and a monthly scrub of btrfs filesystems (NixOS only)";
+
     bootvine.enable = lib.mkEnableOption "bootvine, a live tree of systemd jobs on the console during boot (from the initrd) and shutdown";
 
     earlyoom.enable = lib.mkEnableOption ''
