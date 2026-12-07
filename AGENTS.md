@@ -850,7 +850,7 @@ no credentials of its own.
 
 Two features share `modules/home/agentic-tooling/video`:
 
-- `video.editing` (golf, chicago and wsl, the hosts with DaVinci Resolve
+- `video.editing` (chicago and wsl, the hosts with DaVinci Resolve
   Studio): the Resolve MCP server and the `video-edit` skill. It requires
   video making, which renders its B-roll.
 - `video.making`: HyperFrames, ManimGX, the `video-edit` CLI and the `broll`
@@ -907,7 +907,7 @@ redirect URIs for them.
 
 ## iPhone automation
 
-`dotfiles.agenticTooling.iphoneUse` (golf, chicago, mudd, deimos, sheridan)
+`dotfiles.agenticTooling.iphoneUse` (chicago, mudd, deimos, sheridan)
 gives every agent iPhone Use's tools for the phones in
 `modules/home/agentic-tooling/iphone/phones.nix`.
 
@@ -941,8 +941,8 @@ reach the phone on port 9100.
   and so does every iphone-use bump.
 
 `iphone-wda` launches the runner. It needs a host that reaches the phone's
-developer services, today a Mac paired with the phone (golf, over Wi-Fi). Run
-it after the phone restarts, with the phone unlocked:
+developer services: a Mac paired with the phone, over Wi-Fi. Run it after the
+phone restarts, with the phone unlocked:
 
 ```sh
 iphone-wda launch iphone-17-pro
@@ -1028,9 +1028,9 @@ To publish a new tunnel:
      TMPDIR="$XDG_RUNTIME_DIR" agenix -e "cloudflared-$tunnel.age"
    ```
 
-A home without its token file fails evaluation, naming the file. ellison,
-golf and wsl have no post-quantum key yet, and proxmox has neither a key nor
-a tunnel, so each sets `dotfiles.t3code.server.tunnel.enable = false` until it
+A home without its token file fails evaluation, naming the file. ellison
+and wsl have no post-quantum key yet, and proxmox has neither a key nor a
+tunnel, so each sets `dotfiles.t3code.server.tunnel.enable = false` until it
 has both.
 
 ## Tailnet relay

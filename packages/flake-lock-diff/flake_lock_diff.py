@@ -44,7 +44,7 @@ def nix(*args):
 # packages are not reported.
 ROOTS = {
     "nixos": "nixosConfigurations.ellison.config.system.build.toplevel.drvPath",
-    "darwin": "darwinConfigurations.golf.system.drvPath",
+    "darwin": "darwinConfigurations.sheridan.system.drvPath",
 }
 
 

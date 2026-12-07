@@ -26,7 +26,7 @@ asks.
 ## Where it runs
 
 The simulators, Xcode and the iOS builds are on the Mac Mini, `sheridan`.
-Use the MacBook (`golf`) only when Wenxuan asks.
+Use the MacBook (`chicago`) only when Wenxuan asks.
 
 - Work in a checkout on the Mac: the clone at `~/Developer/<repo>`, or a
   worktree beside it at `~/Developer/<repo>-<name>`. Leave the clone's default

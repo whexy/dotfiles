@@ -18,7 +18,7 @@ vim.lsp.config("nixd", {
 					expr = flake .. ".nixosConfigurations.ellison.options",
 				},
 				darwin = {
-					expr = flake .. ".darwinConfigurations.golf.options",
+					expr = flake .. ".darwinConfigurations.sheridan.options",
 				},
 				-- Blueprint exposes standalone homes below legacyPackages. This
 				-- configuration imports homeModules.all, including dotfiles.*.

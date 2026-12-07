@@ -28,7 +28,7 @@ func TestReportSendsTokenAndPayload(t *testing.T) {
 	if err := os.WriteFile(tokenFile, []byte("s3cret\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	w := &Webhook{URL: server.URL, TokenFile: tokenFile, Host: "golf", Configuration: "golf", Mode: "darwin"}
+	w := &Webhook{URL: server.URL, TokenFile: tokenFile, Host: "sheridan", Configuration: "sheridan", Mode: "darwin"}
 	err := w.Report(context.Background(), state.Failure{Sha: "abc", Attempts: 3, Error: "boom", Output: []string{"line"}})
 	if err != nil {
 		t.Fatal(err)
@@ -36,7 +36,7 @@ func TestReportSendsTokenAndPayload(t *testing.T) {
 	if auth != "Bearer s3cret" {
 		t.Fatalf("Authorization = %q", auth)
 	}
-	if body.Configuration != "golf" || body.Mode != "darwin" || body.Sha != "abc" || body.Attempts != 3 || body.Output[0] != "line" {
+	if body.Configuration != "sheridan" || body.Mode != "darwin" || body.Sha != "abc" || body.Attempts != 3 || body.Output[0] != "line" {
 		t.Fatalf("payload = %+v", body)
 	}
 }

@@ -97,14 +97,6 @@ export const categories: Category[] = [
     label: "macOS",
     hosts: [
       {
-        label: "golf",
-        hardware: "MacBook Air",
-        caps: ["base", "dev", "gui"],
-        cmd: "sudo darwin-rebuild switch --flake github:whexy/dotfiles#golf",
-        nhCmd: "nh darwin switch --hostname golf github:whexy/dotfiles",
-        note: "MacBook Air via nix-darwin.",
-      },
-      {
         label: "chicago",
         hardware: "MacBook Pro",
         caps: ["base", "dev", "gui"],
@@ -260,6 +252,6 @@ export const stack: { name: string; note: string }[] = [
 /** Commands cycled through in the hero terminal. */
 export const heroCommands: string[] = [
   "sudo nixos-rebuild switch --flake github:whexy/dotfiles#ellison",
-  "sudo darwin-rebuild switch --flake github:whexy/dotfiles#golf",
+  "sudo darwin-rebuild switch --flake github:whexy/dotfiles#chicago",
   "home-manager switch --flake github:whexy/dotfiles#wenxuan@mars",
 ];

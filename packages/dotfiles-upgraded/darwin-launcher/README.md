@@ -47,8 +47,8 @@ package upgrades from unloading the process performing activation.
 5. Build and perform one authenticated bootstrap switch:
 
    ```sh
-   nix build .#darwinConfigurations.golf.system --out-link /tmp/golf-bootstrap
-   sudo /tmp/golf-bootstrap/sw/bin/darwin-rebuild switch --flake .#golf
+   nix build .#darwinConfigurations.<name>.system --out-link /tmp/<name>-bootstrap
+   sudo /tmp/<name>-bootstrap/sw/bin/darwin-rebuild switch --flake .#<name>
    ```
 
    Thereafter the root LaunchDaemon polls upstream and switches without sudo

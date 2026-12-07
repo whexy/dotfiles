@@ -18,7 +18,7 @@ a machine that can rekey secrets (mudd or sheridan), **Mac** is the new Mac.
 Copy the Mac it should match and adjust its hardware:
 
 ```sh
-cp -R hosts/golf hosts/<name>
+cp -R hosts/chicago hosts/<name>
 ```
 
 The host file must keep `dotfiles.system.autoUpgrade.enable = true;`. Add the
@@ -42,7 +42,7 @@ nix-darwin manages the Nix daemon itself and refuses to activate next to
 Determinate Nix. If `/usr/local/bin/determinate-nixd` exists, remove that Nix
 first with `sudo /nix/nix-installer uninstall --no-confirm`.
 
-Install Nix with the NixOS installer, the one golf used:
+Install Nix with the NixOS installer:
 
 ```sh
 curl -sSfL https://channels.nixos.org/nix-latest/nix-installer -o /tmp/nix-installer.sh
@@ -143,7 +143,7 @@ sudo -H /nix/var/nix/profiles/default/bin/nix \
 
 On Chicago this fetched 3.9 GiB and built about 350 derivations locally. Our
 own packages, overlaid packages and a few that Hydra skips have no cached
-Darwin builds, so a new Mac compiles what golf compiled long ago.
+Darwin builds, so a new Mac compiles what the other Macs compiled long ago.
 
 When a run ends with `no substituter that can build it`, a download failed:
 run it again, and it continues from what it already fetched. Do not add

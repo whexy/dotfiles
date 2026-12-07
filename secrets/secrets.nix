@@ -17,7 +17,6 @@ let
     "chicago"
     "deimos"
     "ellison"
-    "golf"
     "mudd"
     "neith"
     "phobos"
@@ -34,7 +33,6 @@ let
     "whexy@chicago"
     "whexy@deimos"
     "whexy@ellison"
-    "whexy@golf"
     "whexy@mudd"
     "whexy@neith"
     "whexy@phobos"
@@ -62,10 +60,8 @@ let
   # files once its key is in keys/ and they are rekeyed.
   offline = [
     "ellison"
-    "golf"
     "root@proxmox"
     "whexy@ellison"
-    "whexy@golf"
     "whexy@wsl"
     "wsl"
   ];
