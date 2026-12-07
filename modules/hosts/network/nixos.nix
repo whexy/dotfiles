@@ -81,6 +81,9 @@ in
         openFirewall = true;
       };
       networking.firewall.trustedInterfaces = [ "tailscale0" ];
+      # Every ssh client reaches flake hosts over the tailnet, so sshd stays
+      # off the LAN and any public address the host has.
+      services.openssh.openFirewall = lib.mkDefault false;
     })
 
     # Set either way, so turning the option off stops a server tailscaled
