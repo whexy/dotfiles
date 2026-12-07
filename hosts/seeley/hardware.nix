@@ -46,13 +46,21 @@
   # address is set during that event, matched by PCI path because the device
   # still has its kernel name; networking.interfaces links match the new name
   # and apply only after the rename. Only the first matching .link file
-  # applies, so this one also sets the name and Wake-on-LAN.
+  # applies, so this one also sets the name, Wake-on-LAN and offloads.
+  #
+  # The onboard I219 (e1000e) wedges with "Detected Hardware Unit Hang" under
+  # sustained TCP transmit with segmentation offload on, and the driver does
+  # not recover it; on 2026-12-07 k8s-7's Ceph backfill hung it until the
+  # internet watchdog rebooted the host.
   systemd.network.links."10-enp0s31f6" = {
     matchConfig.Path = "pci-0000:00:1f.6";
     linkConfig = {
       Name = "enp0s31f6";
       MACAddress = "5C:02:14:45:67:32";
       WakeOnLan = "magic";
+      TCPSegmentationOffload = false;
+      TCP6SegmentationOffload = false;
+      GenericSegmentationOffload = false;
     };
   };
 
