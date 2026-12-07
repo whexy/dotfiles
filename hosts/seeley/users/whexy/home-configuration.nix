@@ -4,8 +4,7 @@
 
   dotfiles = {
     panel.linuxBar = "eww";
-    # No tunnel token until this home has a post-quantum key
-    # (secrets/secrets.nix).
+    # No tunnel token yet: secrets/cloudflared-t3-seeley.age does not exist.
     t3code.server.tunnel.enable = false;
     # Only this host: Ghidra brings REA's closure to about 2 GiB.
     agenticTooling.rea = {
