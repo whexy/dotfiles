@@ -9,11 +9,11 @@ let
 in
 pkgs.stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "modern-web-guidance";
-  version = "1.0.3";
+  version = "1.0.4";
 
   src = pkgs.fetchurl {
     url = "https://registry.npmjs.org/modern-web-guidance/-/modern-web-guidance-${finalAttrs.version}.tgz";
-    hash = "sha256-7dAu5G27zE41fFr1pWIm9Ak6Fw3Zt0/1vCUiYCSpubU=";
+    hash = "sha256-D3KNLsgfz22c8r1t9g8fO+nwDpcshfIj7F61RU6HcuY=";
   };
 
   nativeBuildInputs = [ pkgs.makeWrapper ];
