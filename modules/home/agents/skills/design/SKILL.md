@@ -52,6 +52,20 @@ Avoid AI-style decorative copy such as:
 - "People. In motion."
 - uppercase eyebrow text with no information
 - unnecessary title + subtitle + description stacks
+- a hint beside a button that restates the button
+- a disabled button labelled with an instruction ("Select items to import")
+  instead of its action
+
+Write for the user, not for the brief. Copy must not hand my instructions, the
+stack, or the data model back to the user:
+
+- the brief or the architecture: "Self-hosted on your cluster", "Processed
+  client-side"
+- field names turned into labels: "Save as known people" for `relation: known`
+- the system's state instead of the user's: "Your upload is in the queue"
+
+The test is whether reading it changes what the user does. "Files never leave
+your browser" passes on a public file tool and fails on an internal utility.
 
 If instructions are only occasionally useful, use:
 
@@ -71,6 +85,25 @@ Persistent text should normally communicate actual:
 - constraints
 - warnings
 - consequences
+
+### Pattern 1 — No unmotivated decoration
+
+Visual treatment follows the same rule as text. Motion, gradients, glows, blur,
+borders and containers must show state, hierarchy, or the next action. "It
+looked plain without it" is not a reason.
+
+- Badges and status indicators mark states that are not the default: an error,
+  a lost connection, a sync in progress. A state that is always true while the
+  user is here (Active, Verified, Live) gets no badge.
+- Animate an indicator only while work is in flight.
+- Separate content with spacing, alignment and type size before borders. Don't
+  nest cards in cards.
+- No emoji in headings, labels or controls. An icon comes from one consistent
+  set and makes its control clearer.
+- Monospace is for code, identifiers and machine output, not for labels.
+- Without an established design language, fit the domain. Don't fall back to a
+  fashionable default: indigo gradients and aurora blobs, or the counter-trend
+  of cream paper, editorial serif and terracotta.
 
 ## Documents
 
