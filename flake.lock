@@ -909,17 +909,17 @@
         "nixpkgs": "nixpkgs_4"
       },
       "locked": {
-        "lastModified": 1796504396,
-        "narHash": "sha256-xfItaDHLiFGkP3QS9/hn3sLp7EX417v1iKBririJ9G8=",
+        "lastModified": 1796700924,
+        "narHash": "sha256-mdQyipeO9M6JqBbieyVC4QckjA06bAQHyH9FG5iUCQk=",
         "owner": "whexy",
         "repo": "t3code",
-        "rev": "a1226246b9d6be60befdbd62733f277a08a5eddd",
+        "rev": "780dfd6a3e9f1b0e03d1bda0bb7bfd872e0a107d",
         "type": "github"
       },
       "original": {
         "owner": "whexy",
         "repo": "t3code",
-        "rev": "a1226246b9d6be60befdbd62733f277a08a5eddd",
+        "rev": "780dfd6a3e9f1b0e03d1bda0bb7bfd872e0a107d",
         "type": "github"
       }
     },
