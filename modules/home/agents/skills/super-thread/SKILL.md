@@ -100,6 +100,16 @@ End a turn with work in flight only when something will wake you, such as a
 member's outcome waking the super thread. Never go idle with work in flight
 and nothing to wake you; keep waiting on the members instead.
 
+A member's outcome only comes when its run ends. A member can reply, start
+background work (a job, a build, a deploy, a CI watch) and end its run to wait
+for it; if that work hangs, no outcome ever comes and the whole task stalls.
+Whenever you end a turn while the work you wait on sits with such a member,
+set an alarm with `super_thread_alarm`, with an interval longer than that work
+should take. When it rings, read the member, and unstick or restart the work.
+Keep the alarm until you are sure nothing left can stall without waking you,
+such as when that work has finished and every remaining member is on a running
+turn; then clear it.
+
 ## When a member stops
 
 A member that stops on a design problem hands the decision back to you.
