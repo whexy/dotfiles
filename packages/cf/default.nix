@@ -19,24 +19,24 @@ let
   skills = pkgs.fetchFromGitHub {
     owner = "cloudflare";
     repo = "skills";
-    rev = "47dfc2ce969bf62acf8bc231198ade4bb02712e0";
+    rev = "a1a43d22585ad23bc4e51dc45dd70be030315939";
     sparseCheckout = [ "skills/cf-cli" ];
-    hash = "sha256-aKud2LUoANdgJtuNrntnymOSGUjb3GYBf7fseIWoEIc=";
+    hash = "sha256-jX/lGXcohNdGcbOTJ+zakHexPh6HWML0UUyZ/mu/n8w=";
   };
 in
 pkgs.buildNpmPackage (finalAttrs: {
   pname = "cf";
-  version = "1.0.0-rc.9";
+  version = "1.0.0";
 
   src = pkgs.fetchurl {
     url = "https://registry.npmjs.org/cf/-/cf-${finalAttrs.version}.tgz";
-    hash = "sha256-vUpvTorrTNQt295Th7yUcW0GSaWRpmVwcJcaWy+0VLs=";
+    hash = "sha256-Beyb3/9Y5FBxrSjwaH+YsgtrEL6PCGsSvPWwkxITcsc=";
   };
 
   # engines: ^22.23 || ^24.22 || ^26.12; the Darwin branch's nodejs_24 is
   # still 24.21.
   nodejs = pkgs.nodejs_22;
-  npmDepsHash = "sha256-U/A4NcHFOXJpRvrlzbC0AoBUIyuZi7c5QIMjGJB9VfA=";
+  npmDepsHash = "sha256-JOX1rnQ0VhuiAgFOjFm1SDCHUuYrMeKCiUhl+/5fzkg=";
 
   # Nix owns this copy, so the daily update notice, which tells the user to
   # `npm install --global cf@latest`, would only install a second one. The
