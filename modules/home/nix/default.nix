@@ -119,9 +119,12 @@ in
         packages = [ perSystem.self.nix-gh-token ];
 
         # gh reads its token from the keyring, so the value cannot be captured at
-        # build time. If the token is later rotated the fragment goes stale and
-        # every fetch under `scopes` fails with HTTP 401 until activation runs
-        # again, which validates the token and drops the fragment.
+        # build time and the fragment stays out of nix.settings and git.
+        # Without a gh login nothing is written; after `gh auth login`, switch
+        # again to write it. If the token is later rotated the fragment goes
+        # stale and every fetch under `scopes` fails with HTTP 401 until
+        # activation runs again, which validates the token and drops the
+        # fragment.
         activation.nixGhToken = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
           run ${perSystem.self.nix-gh-token}/bin/nix-gh-token \
             --out ${lib.escapeShellArg tokenFile} \

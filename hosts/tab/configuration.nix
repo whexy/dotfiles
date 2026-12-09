@@ -29,7 +29,7 @@ in
     caps = [ ];
   };
 
-  # A toy: this host runs in a browser tab, on unkernel (`just tab`).
+  # A toy: this host runs in a browser tab, on unkernel.
   dotfiles = {
     platform.unkernel = {
       enable = true;

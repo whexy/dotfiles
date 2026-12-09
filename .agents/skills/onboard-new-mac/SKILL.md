@@ -22,8 +22,9 @@ cp -R hosts/chicago hosts/<name>
 ```
 
 The host file must keep `dotfiles.system.autoUpgrade.enable = true;`. Add the
-host wherever AGENTS.md lists hosts for a feature it shares (video editing,
-iPhone automation), and to `docs/src/data/hosts.ts`. CI evaluates only one of
+host wherever a feature it shares lists its hosts (video editing, iPhone
+automation; see their READMEs under `modules/home/agentic-tooling`), and to
+`docs/src/data/hosts.ts`. CI evaluates only one of
 several hosts whose `hosts/<name>` trees are identical.
 
 ## 2. Mac: install Homebrew

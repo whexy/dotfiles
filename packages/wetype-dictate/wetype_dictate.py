@@ -39,6 +39,7 @@ import wave
 
 from websockets.sync.client import connect
 
+# wetype-asr asks callers on the tailnet for no token.
 BASE_URL = os.environ.get("WETYPE_DICTATE_URL", "https://wetype-asr.at-basking.ts.net")
 RATE = 16000
 # The service ends a session past 5 minutes of audio.

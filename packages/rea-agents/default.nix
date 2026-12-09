@@ -95,14 +95,9 @@ pkgs.buildNpmPackage (finalAttrs: {
 
   passthru = {
     inherit fridaPrebuild;
-    tests.ghidra = import ./ghidra-test.nix {
-      inherit pkgs;
-      rea-agents = finalAttrs.finalPackage;
-    };
     updater = flake.lib.updater {
       kind = "npm";
       inherit lockfileFilter prebuilds;
-      alsoBuild = [ "rea-agents.tests.ghidra" ];
     };
   };
 

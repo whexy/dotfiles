@@ -1,5 +1,5 @@
 # Builds the tree agents see from a `dotfiles.agents.skills` value. A plain
-# function of pkgs, so checks/agent-skills builds every skill in the repo
+# function of pkgs, so packages/agent-skills builds every skill in the repo
 # without evaluating a home.
 { pkgs }:
 let

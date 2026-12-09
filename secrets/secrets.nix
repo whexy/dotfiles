@@ -73,7 +73,7 @@ let
 
   homes = users // roots;
   # The token of each public tunnel (modules/home/tunnels), for the home that
-  # runs it. terraform/tunnels outputs the tokens (just tunnels seal).
+  # runs it. terraform/tunnels outputs the tokens (`nix run .#host-tunnels -- seal`).
   tunnel = home: toPq { ${home} = homes.${home}; };
   # The shared servers mars and venus, where other admins have root, hold
   # none of these account credentials.

@@ -74,7 +74,9 @@ in
 
     # Cloudflare Access is the server's OAuth provider, and Studio acts as
     # the account its sign-in names, refusing the agents' service token, so
-    # every agent signs the owner in itself (see AGENTS.md).
+    # every agent signs the owner in itself (see ../README.md). Each agent
+    # registers its own loopback callback, so the Access application needs
+    # no redirect URIs.
     (lib.mkIf cfg.studio.enable {
       dotfiles.agents.mcp.servers.studio.url = "https://studio-mcp.clusters.work/mcp";
     })

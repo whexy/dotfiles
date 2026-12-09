@@ -188,10 +188,20 @@ steps:
         nix shell "$upgraded" -c dotfiles-upgraded announce \
           --url "http://ntfy.ntfy.svc.cluster.local/$topic" --mldsa-public-keys "$mldsa_keys" \
           --sha "$CI_COMMIT_SHA" --nar-hash "$nar_hash" --seq "$CI_PIPELINE_NUMBER"
-  # Report a failure on master to the T3 Code task that repairs it (see
-  # AGENTS.md). It depends on every other step, so it runs last and a failure
-  # in any of them reaches this one. Should the task not take the report, the
-  # alert webhook sends it to WeChat instead.
+  # Report a failure on master to "Repair a failed dotfiles pipeline", a
+  # webhook task on mudd's T3 Code server. It starts an agent in the Dotfiles
+  # project that reruns a transient failure, or pushes a fix to master and
+  # reruns the update lane so the packages it reverted update. The task runs
+  # once per event, cron, commit and pinned fork revision, so a rerun failing
+  # on the same commit starts no second repair.
+  #
+  # It depends on every other step, so it runs last and a failure in any of
+  # them reaches this one. Should the task not take the report, the alert
+  # webhook sends it to WeChat instead.
+  #
+  # t3_repair_webhook is open to push, cron and manual events, with no image
+  # filter: Woodpecker would then give it only to plugins, and this is a plain
+  # step. A new task means a new URL in that secret (the t3-setup skill).
   report-failure:
     image: curlimages/curl:8.19.0
     when:

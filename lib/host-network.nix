@@ -1,8 +1,8 @@
 # How each home is reached, read from its evaluated configuration: its tailnet
 # node, who can reach its sshd, its T3 Code server's routes, how its agents
 # reach the model gateways, its Rex route, and its public tunnels.
-# `just host-network` prints `table`. Standalone homes are read from
-# x86_64-linux, the only system they run on.
+# `nix eval --raw .#lib.hostNetwork.table` prints it. Standalone homes are
+# read from x86_64-linux, the only system they run on.
 {
   lib,
   self,

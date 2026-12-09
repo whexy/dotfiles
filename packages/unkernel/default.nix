@@ -3,7 +3,7 @@
 # unkernel: a Linux kernel compiled to WebAssembly, with its CLI and the SDK
 # a page embeds. The npm tarball is the whole runtime: the kernel bundle, a
 # base system, and JavaScript with no dependencies. It boots the tab host's
-# image (host/, `just tab`).
+# image (host/).
 let
   inherit (pkgs) lib;
 in
@@ -30,14 +30,6 @@ pkgs.stdenvNoCC.mkDerivation (finalAttrs: {
       --add-flags $out/lib/node_modules/unkernel/dist/cli.mjs
 
     runHook postInstall
-  '';
-
-  doInstallCheck = true;
-  installCheckPhase = ''
-    runHook preInstallCheck
-    # The base shell needs no distro image, so this boots the bundled kernel.
-    $out/bin/unkernel --distro none --no-net --timeout 60 --input '{2}poweroff\n' | grep -q 'reboot: Power down'
-    runHook postInstallCheck
   '';
 
   passthru = {

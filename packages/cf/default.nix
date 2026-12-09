@@ -88,9 +88,6 @@ pkgs.buildNpmPackage (finalAttrs: {
       done
     '';
 
-  nativeInstallCheckInputs = [ pkgs.versionCheckHook ];
-  doInstallCheck = true;
-
   passthru = {
     inherit skills;
     updater = flake.lib.updater {

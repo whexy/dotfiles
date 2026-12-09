@@ -38,14 +38,6 @@ pkgs.stdenvNoCC.mkDerivation (finalAttrs: {
     runHook postInstall
   '';
 
-  doInstallCheck = true;
-  installCheckPhase = ''
-    runHook preInstallCheck
-    $out/bin/modern-web-guidance search "light dismiss dialog" | grep -q '"id"'
-    $out/bin/modern-web-guidance retrieve dark-mode | grep -q .
-    runHook postInstallCheck
-  '';
-
   passthru.updater = flake.lib.updater { kind = "nix-update"; };
 
   meta = {

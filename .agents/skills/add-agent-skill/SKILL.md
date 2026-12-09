@@ -46,11 +46,9 @@ any other way: copy it into git and you lose its updates.
 
 ## Add a local skill
 
-1. Create `modules/home/agents/skills/<name>/SKILL.md`. The frontmatter
-   `name` is the directory name; `description` says what the skill is for
-   and when to use it. Agents choose skills by that description alone.
-2. Add `<name>` to the `expected` list in `checks/agent-skills/default.nix`,
-   in sorted order.
+Create `modules/home/agents/skills/<name>/SKILL.md`. The frontmatter `name`
+is the directory name; `description` says what the skill is for and when to
+use it. Agents choose skills by that description alone.
 
 `modules/home/agents/skills.nix` takes every directory there, so no Nix
 changes. A skill beside a feature goes in that feature's `skills.nix` as
@@ -87,8 +85,7 @@ changes. A skill beside a feature goes in that feature's `skills.nix` as
 3. Add `perSystem.self.<repo>` to `packages` in
    `modules/home/agents/skills.nix`, which gives it to every agent.
 
-The check reads the repository's names from its build, so `expected` does
-not change. When a skill moves from local to wxstack, delete the local copy
+When a skill moves from local to wxstack, delete the local copy
 in the same change: two sources for one name fail the build.
 
 ## Add a package's skills
@@ -107,7 +104,7 @@ Then give the feature that installs the CLI a `skills.nix` beside its module:
 
 ```nix
 # The skills <tool> ships, as a `dotfiles.agents.skills` value; the home
-# module and checks/agent-skills both take it from here.
+# module and packages/agent-skills both take it from here.
 { perSystem, ... }:
 {
   packages = [ perSystem.self.<pname> ];
@@ -122,9 +119,9 @@ dotfiles.agents.skills = import ./skills.nix { inherit pkgs perSystem; };
 ```
 
 `skills.nix` takes no module arguments, only some of
-`{ pkgs, perSystem, flake }`. `checks/agent-skills` finds every `skills.nix`
-under `modules/home` itself; add the new names to `expected`, and an
-`override.<name>.ignore` for each upstream skill agents must not see.
+`{ pkgs, perSystem, flake }`. `packages/agent-skills` finds every `skills.nix`
+under `modules/home` itself. Add an `override.<name>.ignore` for each
+upstream skill agents must not see.
 
 ## Change a package's skill
 
@@ -159,11 +156,12 @@ tree must hold no skill that agents also see.
 `git add` new files first: the flake sees only tracked files.
 
 ```sh
-nix build .#checks.x86_64-linux.agent-skills
+nix build .#agent-skills
+cat result/names
 ```
 
-It builds every skill in the repo, then diffs their names against
-`expected` and the skill repositories. It fails when:
+It builds every skill in the repo into one tree; `result/names` lists the
+names agents can see. It fails when:
 
 - two sources give one name
 - a listed package has no `share/skills`
@@ -172,6 +170,9 @@ It builds every skill in the repo, then diffs their names against
 - a `SKILL.md` has a frontmatter `name` other than its directory, or no
   `description`
 - a skill is named `synced`, which Claude Code keeps for account skills
+- a relative Markdown link does not resolve to a skill in the tree; agents
+  read a skill through their own skills root, where some resolve `..`
+  lexically, so link anything else by absolute path
 
 Run `just check` for formatting, then switch the home to see the skill in
 the agent.

@@ -1,5 +1,4 @@
-# The t3code-policy command. A plain function, so checks/t3-policy runs it
-# against a fixture policy server without evaluating a home.
+# The t3code-policy command.
 {
   pkgs,
   lib,

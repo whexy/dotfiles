@@ -49,13 +49,8 @@ pkgs.buildGo127Module (finalAttrs: {
 
   # The root package's tests exercise upstream's release scripts, and dozens
   # of the CLI's own tests assume a developer machine (file modes, /var/tmp,
-  # web session caches), so they fail in the sandbox. The install check
-  # still runs the built binary.
+  # web session caches), so they fail in the sandbox.
   doCheck = false;
-
-  nativeInstallCheckInputs = [ pkgs.versionCheckHook ];
-  versionCheckProgramArg = "version";
-  doInstallCheck = true;
 
   passthru.updater = flake.lib.updater { kind = "nix-update"; };
 

@@ -1,5 +1,4 @@
-# The script a tunnel's user service runs. A plain function, so
-# checks/tunnels runs it without evaluating a home.
+# The script a tunnel's user service runs.
 { lib, pkgs }:
 {
   name,

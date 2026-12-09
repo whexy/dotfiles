@@ -90,16 +90,6 @@ build-incus-container HOST:
     echo "  incus launch {{HOST}}-image {{HOST}} -c security.nesting=true"
     echo "  incus exec {{HOST}} -- login -f whexy"
 
-# The docs site's host pages name these per-host recipes.
-
-build-phobos: (build-incus-vm "phobos")
-
-build-zoozve: (build-incus-vm "zoozve")
-
-build-neith: (build-incus-container "neith")
-
-build-deimos: (build-incus-container "deimos")
-
 # Build WSL tarball for import (requires sudo)
 build-wsl:
     @mkdir -p result/wsl
@@ -109,8 +99,3 @@ build-wsl:
     cd result/wsl && sudo ../../result/wsl/build/bin/nixos-wsl-tarball-builder
     @echo "WSL tarball created: result/wsl/nixos.wsl"
     @echo "Import with: wsl --import NixOS <install-path> result/wsl/nixos.wsl"
-
-# Serve the page that boots the tab host in a browser tab, or boot it in this
-# terminal with `just tab console`.
-tab *ARGS:
-    nix run .#nixosConfigurations.tab.config.system.build.unkernel -- {{ARGS}}

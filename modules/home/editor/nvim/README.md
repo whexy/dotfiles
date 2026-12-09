@@ -43,7 +43,8 @@ tools, found on the `PATH` of a non-interactive SSH command.
 ## Update plugins
 
 Run `:lua vim.pack.update()` in Neovim (`:packupdate` in 0.13), confirm
-with `:write`, then commit the changed `nvim-pack-lock.json`.
+with `:write`, then commit the changed `nvim-pack-lock.json`. The dotfiles' nightly update
+does not move these pins.
 Where the config is read-only, as under Home Manager, run that update with
 the dotfiles checkout as the config, from the checkout:
 

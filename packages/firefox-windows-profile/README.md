@@ -18,15 +18,15 @@ as the NixOS/Darwin Home Manager module
 From the WSL host:
 
 ```sh
-just firefox-windows
+nix run .#firefox-windows-profile
 ```
 
-This builds the bundle, copies it to `C:\Windows\Temp\firefox-windows-profile`,
-and runs the PowerShell installer (a UAC prompt will appear). Restart Firefox
+This copies the bundle to `C:\Windows\Temp\firefox-windows-profile` and runs
+the PowerShell installer (a UAC prompt will appear). Restart Firefox
 afterwards.
 
-Or manually: `nix build .#firefox-windows-profile`, copy `result/` to Windows,
-and run `Install-FirefoxConfig.ps1` in PowerShell.
+Or manually: `nix build .#firefox-windows-profile.bundle`, copy `result/` to
+Windows, and run `Install-FirefoxConfig.ps1` in PowerShell.
 
 ## Notes / differences from the NixOS setup
 

@@ -8,6 +8,9 @@ platform's rebuild command. It never accepts an inbound connection, so it
 reaches NAT'd laptops, Cloudflare-only hosts, and machines that were asleep
 when a commit landed.
 
+NixOS and nix-darwin hosts run it with `dotfiles.system.autoUpgrade`, and
+standalone homes with `dotfiles.autoUpgrade`.
+
 One daemon replaces the three per-platform timers that previously implemented
 scheduling, jitter, locking, and retry separately. Worst-case latency from push
 to convergence drops from about a day to about ten minutes.
@@ -24,7 +27,9 @@ hour per IP, which hosts behind one NAT share. So CI tells the hosts instead:
    the NAR hash of the commit's source tree, and publishes it with
    `dotfiles-upgraded announce` to the ntfy topic in `flake.lib.rollout`. The
    relay runs in the cluster (clusters-work, `docs/ntfy.md`); only the CI
-   token may publish.
+   token, the Woodpecker secret `ntfy_rollout_token` (also sealed in
+   clusters-work's `ntfy/ntfy`), may publish. Both secrets are given to push
+   events only.
 2. Each daemon holds a stream to the topic (`--notify-url`, with
    `since=latest`, so a host that reconnects gets the newest announcement it
    missed). It checks the signature against `--notify-mldsa-public-key`, the

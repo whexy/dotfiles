@@ -326,6 +326,7 @@ in
     (lib.mkIf (cfg.tailscale.enable && wsl) {
       environment.systemPackages = [ pkgs.tailscale-wsl ];
 
+      # T3 Code's tailnet helper keeps its own route, on port 35338.
       dotfiles.network.wslServe = {
         ssh = lib.mkIf config.services.openssh.enable {
           port = 22;

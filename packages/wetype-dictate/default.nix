@@ -12,7 +12,12 @@ pkgs.stdenv.mkDerivation {
   version = "0.1.0";
   src = lib.fileset.toSource {
     root = ./.;
-    fileset = lib.fileset.difference ./. ./default.nix;
+    fileset = lib.fileset.difference ./. (
+      lib.fileset.unions [
+        ./default.nix
+        ./README.md
+      ]
+    );
   };
 
   nativeBuildInputs = [

@@ -111,7 +111,7 @@ in
       ]
       ++ lib.mapAttrsToList (name: service: {
         assertion = builtins.pathExists (tokenFile service);
-        message = "${name}: no token for tunnel ${service.tunnel}: secrets/${tokenSecret service}.age does not exist (AGENTS.md#public-tunnels).";
+        message = "${name}: no token for tunnel ${service.tunnel}: secrets/${tokenSecret service}.age does not exist (modules/home/tunnels/README.md).";
       }) cfg.services;
     }
     // userService.units (

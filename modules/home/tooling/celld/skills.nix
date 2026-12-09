@@ -1,5 +1,5 @@
 # The change to wxstack's celld skill where Nix installs celld, as a
-# `dotfiles.agents.skills` value; the home module and checks/agent-skills both
+# `dotfiles.agents.skills` value; the home module and packages/agent-skills both
 # take it from here.
 _: {
   override = {

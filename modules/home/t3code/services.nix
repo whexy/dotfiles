@@ -1,6 +1,4 @@
-# The T3 Code server and its Tailscale route as user services. A plain
-# function, so checks/t3-tailnet runs both scripts and inspects their units
-# for either platform without evaluating a home.
+# The T3 Code server and its Tailscale route as user services.
 {
   pkgs,
   lib,

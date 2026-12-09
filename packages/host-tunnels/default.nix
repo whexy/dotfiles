@@ -167,11 +167,11 @@ pkgs.writeShellApplication {
       online
       umask 077
       tf plan -input=false -out="$plan_file" "$@"
-      echo "Saved plan: $plan_file. Review it, then: just tunnels apply" >&2
+      echo "Saved plan: $plan_file. Review it, then: nix run .#host-tunnels -- apply" >&2
       ;;
     apply)
-      [ $# -eq 0 ] || die "apply takes no arguments: it applies the plan from 'just tunnels plan'"
-      [ -s "$plan_file" ] || die "no saved plan; run 'just tunnels plan' and review it first"
+      [ $# -eq 0 ] || die "apply takes no arguments: it applies the plan from 'nix run .#host-tunnels -- plan'"
+      [ -s "$plan_file" ] || die "no saved plan; run 'nix run .#host-tunnels -- plan' and review it first"
       online
       trap 'rm -f "$plan_file"' EXIT
       tf apply -input=false "$plan_file"

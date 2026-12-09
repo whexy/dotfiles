@@ -86,10 +86,10 @@ def evaluation_error(root: Path, name: str) -> str:
     return result.stderr.strip()[-2000:] or "evaluation failed"
 
 
-# Packages whose output ships agent skills must keep this check building, so
-# an upstream bump that breaks a skill patch fails its own package here
-# rather than the shared check that holds back every other update.
-SKILLS_CHECK = "agent-skills"
+# The tree of every agent skill. A package whose output ships skills must keep
+# it building, so an upstream bump that breaks a skill patch fails here and
+# reverts only that package.
+SKILLS_PACKAGE = "agent-skills"
 
 
 def check_targets(pkg: Package, targets: list[str]) -> None:
@@ -117,14 +117,14 @@ def check_targets(pkg: Package, targets: list[str]) -> None:
 
 
 def check_skills(pkg: Package) -> None:
-    checks = f"{pkg.root}#checks.{pkg.system}"
-    if not nix.eval_json(checks, apply=f"cs: cs ? {SKILLS_CHECK}"):
+    packages = f"{pkg.root}#packages.{pkg.system}"
+    if not nix.eval_json(packages, apply=f"ps: ps ? {SKILLS_PACKAGE}"):
         return
     try:
-        nix.run(["nix", "build", "--no-link", f"{checks}.{SKILLS_CHECK}"])
+        nix.run(["nix", "build", "--no-link", f"{packages}.{SKILLS_PACKAGE}"])
     except UpdateError as error:
         raise UpdateError(
-            f"checks.{pkg.system}.{SKILLS_CHECK} fails with this update\n{error}"
+            f"packages.{pkg.system}.{SKILLS_PACKAGE} fails with this update\n{error}"
         ) from None
 
 

@@ -3,10 +3,13 @@
 # agy reaches a gateway in Gemini API-key mode: `modelProvider = "gemini"` in
 # its settings, the key in GEMINI_API_KEY and the origin in
 # GOOGLE_GEMINI_BASE_URL. It then lists only its own Gemini models and asks
-# for them without the effort suffix (`gemini-4-argon`), which CLIProxyAPI
-# serves as aliases of its Antigravity models. That mode sends no headers of
-# our own, so it cannot pass Cloudflare Access: agy takes the gateway's
-# tailnet origin, or the relay where the home has one.
+# for them without the effort suffix (`gemini-4-argon`), sending the effort as
+# the request's thinking level. CLIProxyAPI serves those names as aliases of
+# its Antigravity models, set in its live config on its volume
+# (`oauth.model-alias.antigravity`), not in clusters-work; a model agy lists
+# that has no alias there fails with `model_not_found`. That mode sends no
+# headers of our own, so it cannot pass Cloudflare Access: agy takes the
+# gateway's tailnet origin, or the relay where the home has one.
 {
   config,
   lib,
@@ -71,6 +74,7 @@ in
     };
 
     home = {
+      # A store file, so `agy mcp add` cannot write to it.
       file.".gemini/config/mcp_config.json".text = builtins.toJSON {
         mcpServers = cfg.mcp.rendered.agy;
       };

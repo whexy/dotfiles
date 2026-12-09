@@ -1,5 +1,5 @@
 # The video-making toolkit's skills, as a `dotfiles.agents.skills` value;
-# the home module and checks/agent-skills both take it from here.
+# the home module and packages/agent-skills both take it from here.
 { pkgs, perSystem, ... }:
 let
   inherit (pkgs) lib;

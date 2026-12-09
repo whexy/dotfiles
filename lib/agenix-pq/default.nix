@@ -2,7 +2,8 @@
 # agenix that lacks it. Its modules declare #468's options with its defaults
 # and generate the key as it does, so the agenix that carries #468 replaces
 # them without moving a key; they step aside once the pinned agenix declares
-# `age.requirePostQuantum`.
+# `age.requirePostQuantum`. #468's `warnOnLegacyEncryption` and its sysusers
+# unit are not carried.
 { inputs }:
 let
   upstream =

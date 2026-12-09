@@ -1,5 +1,4 @@
-# The owner's SSH public keys. checks/ssh-keys parses each one, so a key
-# pasted wrong, or an RSA key under 3072 bits, fails CI.
+# The owner's SSH public keys.
 rec {
   # The default login key. Its private half lives only on mudd, at
   # ~/.ssh/id_mldsa44_ed25519, since 1Password cannot hold it.

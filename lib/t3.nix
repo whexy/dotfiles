@@ -1,4 +1,4 @@
-# What the T3 Code server module, t3-pair and the T3 checks share.
+# What the T3 Code server module and t3-pair share.
 { tailnetHost }:
 {
   # Loopback port of the server, which Tailscale Serve and the public tunnel

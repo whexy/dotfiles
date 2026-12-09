@@ -117,7 +117,7 @@ class UpdateTest(unittest.TestCase):
         outputs = [[str(out)] if s == "x86_64-linux" else None for s in driver.FLAKE_SYSTEMS]
 
         def run(args, **_kwargs):
-            if args[-1].endswith(f"#checks.x86_64-linux.{driver.SKILLS_CHECK}"):
+            if args[-1].endswith(f"#packages.x86_64-linux.{driver.SKILLS_PACKAGE}"):
                 raise UpdateError("nix exited 1")
 
         evals = [{"version": "3", "changelog": None}, outputs, True]
@@ -126,7 +126,7 @@ class UpdateTest(unittest.TestCase):
             mock.patch("updater.nix.eval_json", side_effect=evals),
             mock.patch("updater.nix.run", side_effect=run),
             self.assertRaisesRegex(
-                UpdateError, f"^checks.x86_64-linux.{driver.SKILLS_CHECK} fails"
+                UpdateError, f"^packages.x86_64-linux.{driver.SKILLS_PACKAGE} fails"
             ),
         ):
             driver.update(self.pkg, commit=False)
@@ -134,7 +134,7 @@ class UpdateTest(unittest.TestCase):
 
 
 class CheckTargetsTest(unittest.TestCase):
-    """The skills check runs only for outputs that ship skills."""
+    """The skills tree builds only for outputs that ship skills."""
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -151,10 +151,10 @@ class CheckTargetsTest(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def built(self, *, has_check=True):
+    def built(self, *, has_tree=True):
         outputs = [[str(self.out)] if s == "x86_64-linux" else None for s in driver.FLAKE_SYSTEMS]
         with (
-            mock.patch("updater.nix.eval_json", side_effect=[outputs, has_check]),
+            mock.patch("updater.nix.eval_json", side_effect=[outputs, has_tree]),
             mock.patch("updater.nix.run") as run,
         ):
             driver.check_targets(self.pkg, ["demo"])
@@ -167,12 +167,12 @@ class CheckTargetsTest(unittest.TestCase):
         (self.out / "share" / "skills" / "demo").mkdir(parents=True)
         self.assertEqual(
             self.built(),
-            ["packages.x86_64-linux.demo", f"checks.x86_64-linux.{driver.SKILLS_CHECK}"],
+            ["packages.x86_64-linux.demo", f"packages.x86_64-linux.{driver.SKILLS_PACKAGE}"],
         )
 
-    def test_system_without_the_check(self):
+    def test_system_without_the_tree(self):
         (self.out / "share" / "skills" / "demo").mkdir(parents=True)
-        self.assertEqual(self.built(has_check=False), ["packages.x86_64-linux.demo"])
+        self.assertEqual(self.built(has_tree=False), ["packages.x86_64-linux.demo"])
 
 
 if __name__ == "__main__":

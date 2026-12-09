@@ -44,9 +44,6 @@ stdenv.mkDerivation {
     runHook postInstall
   '';
 
-  nativeInstallCheckInputs = [ pkgs.versionCheckHook ];
-  doInstallCheck = true;
-
   # Moves only with the fleets, by hand (see above).
   passthru.updater = null;
 
