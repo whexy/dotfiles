@@ -44,12 +44,27 @@ def strip_jsonc(text):
     return "".join(out), had_comments
 
 
+def merged(current, value):
+    """Add value's entries to a setting, keeping the user's other entries."""
+    if isinstance(value, dict) and isinstance(current, dict):
+        return {**current, **value}
+    if isinstance(value, list) and isinstance(current, list):
+        return current + [v for v in value if v not in current]
+    return value
+
+
 def main():
-    path, nvim, distro = sys.argv[1:]
+    path, distro = sys.argv[1:]
+    extension = "asvetliakov.vscode-neovim"
+    # Local windows start nvim-vscode in this distro through wsl.exe; in a
+    # Remote-SSH window vscode-neovim runs on the remote and starts that
+    # host's nvim-vscode, as nix-managed VS Code does (editor/vscode.nix).
     wanted = {
         "vscode-neovim.useWSL": True,
         "vscode-neovim.wslDistribution": distro,
-        "vscode-neovim.neovimExecutablePaths.linux": nvim,
+        "vscode-neovim.neovimExecutablePaths.linux": "nvim-vscode",
+        "remote.extensionKind": {extension: ["workspace"]},
+        "remote.SSH.defaultExtensions": [extension],
     }
 
     try:
@@ -65,11 +80,12 @@ def main():
         )
     settings = json.loads(text) if text.strip() else {}
 
-    if all(settings.get(k) == v for k, v in wanted.items()):
-        print(f"{path} already points vscode-neovim at {nvim}")
+    updated = {**settings, **{k: merged(settings.get(k), v) for k, v in wanted.items()}}
+    if updated == settings:
+        print(f"{path} already has vscode-neovim's settings")
         return
 
-    settings.update(wanted)
+    settings = updated
     if original:
         Path(path + ".bak").write_text(original, encoding="utf-8")
     tmp = Path(path + ".tmp")

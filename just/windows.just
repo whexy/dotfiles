@@ -33,7 +33,7 @@ vscode-windows:
         echo "error: powershell.exe not on PATH - enable WSL interop" >&2
         exit 1
     fi
-    if ! nvim=$(command -v nvim-vscode); then
+    if ! command -v nvim-vscode >/dev/null; then
         echo "error: nvim-vscode not found - switch this host first" >&2
         exit 1
     fi
@@ -44,4 +44,4 @@ vscode-windows:
         exit 1
     fi
     nix shell --inputs-from . nixpkgs#python3 --command \
-        python3 just/vscode-windows.py "$dir/settings.json" "$nvim" "$WSL_DISTRO_NAME"
+        python3 just/vscode-windows.py "$dir/settings.json" "$WSL_DISTRO_NAME"

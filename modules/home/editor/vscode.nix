@@ -1,6 +1,6 @@
 # VS Code as a Neovim front end. Settings and extensions are read-only store
 # paths, so this module is their only source and the extensions listed here
-# are the only ones VS Code can load.
+# are the only ones VS Code can load locally.
 {
   config,
   inputs,
@@ -9,6 +9,7 @@
   ...
 }@args:
 let
+  cfg = config.dotfiles.editor;
   isWsl = args.osConfig.dotfiles.host.wsl or false;
   inherit (pkgs.stdenv.hostPlatform) isDarwin;
   platform = if isDarwin then "darwin" else "linux";
@@ -27,47 +28,39 @@ let
       modules = [
         ./neovim-editing.nix
         (import ./neovim-core.nix { remapWindowKeys = true; })
+        ./neovim-vscode.nix
         {
           nixpkgs.pkgs = pkgs;
           inherit (config.programs.nixvim) package;
           enableMan = false;
           luaLoader.enable = true;
-
           plugins.treesitter.grammarPackages = config.programs.nixvim.plugins.treesitter.grammarPackages;
-
-          # Neovim's own provider needs wl-copy or pbcopy on the extension
-          # host's PATH; VS Code's clipboard API works everywhere VS Code runs.
-          extraConfigLuaPre = "vim.g.clipboard = vim.g.vscode_clipboard";
-          keymaps = [
-            {
-              mode = "n";
-              key = "<esc>";
-              action = "<cmd>noh<cr><esc>";
-              options.desc = "Escape and Clear hlsearch";
-            }
-          ];
         }
       ];
     }).config.build.package;
 in
 {
   config = lib.mkMerge [
-    # Windows' VS Code runs vscode-neovim in its local extension host, also in
-    # Remote-SSH windows, and with `vscode-neovim.useWSL` it starts this Neovim
-    # through wsl.exe (`just vscode-windows` writes those settings). It calls
-    # `wslpath` from the WSL shell and from Neovim; NixOS-WSL links it only
-    # into /bin, which NixOS keeps off PATH.
-    (lib.mkIf (isWsl && config.dotfiles.editor.neovim.enable) {
+    # vscode-neovim runs where the workspace is (see `remote.extensionKind`),
+    # so it starts the Neovim of the machine whose files it edits, found on
+    # that machine's PATH: VS Code takes the path from the local settings,
+    # where a store path would name another machine's store.
+    #
+    # Windows' VS Code starts it through wsl.exe in local windows (`just
+    # vscode-windows` writes those settings). vscode-neovim calls `wslpath`
+    # from the WSL shell and from Neovim; NixOS-WSL links it only into /bin,
+    # which NixOS keeps off PATH.
+    (lib.mkIf cfg.vscode.neovim.enable {
       home.packages = [
         (pkgs.runCommand "nvim-vscode" { } ''
           mkdir -p $out/bin
           ln -s ${lib.getExe neovim} $out/bin/nvim-vscode
-          ln -s /init $out/bin/wslpath
+          ${lib.optionalString isWsl "ln -s /init $out/bin/wslpath"}
         '')
       ];
     })
 
-    (lib.mkIf config.dotfiles.editor.vscode.enable {
+    (lib.mkIf cfg.vscode.enable {
       programs.vscode = {
         enable = true;
         mutableExtensionsDir = false;
@@ -111,8 +104,14 @@ in
             "telemetry.telemetryLevel" = "off";
             "extensions.ignoreRecommendations" = true;
             "editor.lineNumbers" = "relative";
+            # Neovim's scrolloff; vscode-neovim leaves scrolling to VS Code.
+            "editor.cursorSurroundingLines" = 4;
 
-            "vscode-neovim.neovimExecutablePaths.${platform}" = lib.getExe neovim;
+            "vscode-neovim.neovimExecutablePaths.${platform}" = "nvim-vscode";
+            # In a Remote-SSH window vscode-neovim runs on the remote, beside
+            # the files, and Remote-SSH installs it there on connect.
+            "remote.extensionKind"."asvetliakov.vscode-neovim" = [ "workspace" ];
+            "remote.SSH.defaultExtensions" = [ "asvetliakov.vscode-neovim" ];
             # vscode-neovim does not declare Restricted Mode support, so VS Code
             # would disable it in every folder not yet trusted.
             "extensions.supportUntrustedWorkspaces"."asvetliakov.vscode-neovim".supported = true;
