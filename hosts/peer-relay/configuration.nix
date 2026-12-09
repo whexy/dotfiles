@@ -32,5 +32,9 @@
     };
   };
 
+  # Installed from `system.build.diskoImagesScript`, whose root cannot grow
+  # after import, so the image is the VM's whole disk.
+  disko.devices.disk.main.imageSize = "32G";
+
   system.stateVersion = "26.05";
 }
