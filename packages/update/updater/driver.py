@@ -14,7 +14,7 @@ from typing import Any
 from . import UpdateError, nix
 from .kinds import run_kind
 from .package import Package
-from .pins import compare_versions
+from .pins import compare_releases
 
 # Packages are discovered on one system so the list does not depend on the
 # machine; each update then evaluates and builds on the machine's own system.
@@ -159,7 +159,7 @@ def update(pkg: Package, *, commit: bool) -> str | None:
             pkg.attr(), apply="p: { inherit (p) version; changelog = p.meta.changelog or null; }"
         )
         new = info["version"]
-        if compare_versions(new, pkg.version) < 0 and not pkg.updater.get("allowDowngrade"):
+        if compare_releases(new, pkg.version) < 0 and not pkg.updater.get("allowDowngrade"):
             raise UpdateError(f"refusing to downgrade {pkg.version} -> {new}")
         check_targets(pkg, [pkg.name, *pkg.updater.get("alsoBuild", [])])
         if commit:

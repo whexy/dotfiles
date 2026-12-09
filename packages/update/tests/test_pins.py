@@ -4,6 +4,7 @@ from pathlib import Path
 
 from updater import UpdateError
 from updater.pins import (
+    compare_releases,
     compare_versions,
     dig,
     hex_to_sri,
@@ -79,6 +80,19 @@ class VersionTest(unittest.TestCase):
                 self.assertEqual(compare_versions(b, a), 1)
         self.assertEqual(compare_versions("2.3", "2.3"), 0)
         self.assertEqual(compare_versions("2.3-1", "2.3.1"), 0)
+
+    def test_release_follows_its_prereleases(self):
+        lower = [
+            ("1.0.0-rc.9", "1.0.0"),
+            ("1.0.0-beta.26", "1.0.0-rc.1"),
+            ("1.0.0", "1.0.1-rc.1"),
+            ("0.1.7-nightly.20261031.4000", "0.1.7-nightly.20261101.3990"),
+        ]
+        for a, b in lower:
+            with self.subTest(a=a, b=b):
+                self.assertEqual(compare_releases(a, b), -1)
+                self.assertEqual(compare_releases(b, a), 1)
+        self.assertEqual(compare_releases("2.3-1", "2.3.1"), 0)
 
 
 class SourcesTest(unittest.TestCase):

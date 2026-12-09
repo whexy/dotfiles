@@ -87,6 +87,18 @@ def compare_versions(a: str, b: str) -> int:
     return 0
 
 
+def compare_releases(a: str, b: str) -> int:
+    """Order two versions like ``compare_versions``, except that a release
+    follows its own SemVer prereleases (``1.0.0-rc.9`` < ``1.0.0``), which
+    Nix orders after it.
+    """
+    release_a, _, pre_a = a.partition("-")
+    release_b, _, pre_b = b.partition("-")
+    if bool(pre_a) != bool(pre_b) and compare_versions(release_a, release_b) == 0:
+        return -1 if pre_a else 1
+    return compare_versions(a, b)
+
+
 def read_sources(pkg_dir: Path) -> dict[str, Any]:
     path = pkg_dir / SOURCES
     if not path.exists():
