@@ -66,18 +66,13 @@
         interface = "enp0s31f6";
       };
     };
-    network.tailscale = {
-      watchdog = {
-        enable = true;
-        peers = [
-          "k8s-3"
-          "vps-01"
-          "vps-02"
-        ];
-      };
-      # The campus address is on the wired port, so the relay needs no
-      # forward or static endpoint.
-      peerRelay.port = 40000;
+    network.tailscale.watchdog = {
+      enable = true;
+      peers = [
+        "k8s-3"
+        "vps-01"
+        "vps-02"
+      ];
     };
   };
 

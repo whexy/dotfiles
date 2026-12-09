@@ -313,20 +313,10 @@ in
       };
     })
 
-    # Set either way, so turning an option off stops a server tailscaled
+    # Set either way, so turning the option off stops a server tailscaled
     # would otherwise keep across restarts.
     (lib.mkIf (cfg.tailscale.enable && !wsl) {
-      services.tailscale = {
-        relayServerPort = if cfg.tailscale.peerRelay.port == null then "" else cfg.tailscale.peerRelay.port;
-        extraSetFlags = [
-          "--ssh=${lib.boolToString cfg.tailscale.ssh.enable}"
-          "--relay-server-static-endpoints=${lib.concatStringsSep "," cfg.tailscale.peerRelay.staticEndpoints}"
-        ];
-      };
-      # A switch restarts a changed unit only while it is active, and this
-      # oneshot otherwise exits, so new flags would wait for tailscaled's
-      # next start.
-      systemd.services.tailscaled-set.serviceConfig.RemainAfterExit = true;
+      services.tailscale.extraSetFlags = [ "--ssh=${lib.boolToString cfg.tailscale.ssh.enable}" ];
     })
 
     (lib.mkIf (cfg.tailscale.enable && cfg.tailscale.userOperator && !wsl) {
