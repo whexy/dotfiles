@@ -3,7 +3,6 @@
 # are the only ones VS Code can load locally.
 {
   config,
-  inputs,
   lib,
   pkgs,
   ...
@@ -15,47 +14,22 @@ let
   platform = if isDarwin then "darwin" else "linux";
   # Ghostty's and Neovide's paste key.
   pasteKey = if isDarwin then "cmd+v" else "ctrl+shift+v";
-
-  # The Nixvim profile's editing basics and editing plugins, without its LSP,
-  # completion, and UI plugins, which duplicate VS Code. The wrapper loads the
-  # init itself, since vscode-neovim passes no `-u` without an init path.
-  #
-  # The Tree-sitter grammars come from the Nixvim profile, so Neovim and its
-  # plugins come from the profile's package set too: grammars built for one
-  # nvim-treesitter do not necessarily load in another's Neovim.
-  neovim =
-    (inputs.nixvim.lib.evalNixvim {
-      modules = [
-        ./neovim-editing.nix
-        (import ./neovim-core.nix { remapWindowKeys = true; })
-        ./neovim-vscode.nix
-        {
-          nixpkgs.pkgs = pkgs;
-          inherit (config.programs.nixvim) package;
-          enableMan = false;
-          luaLoader.enable = true;
-          plugins.treesitter.grammarPackages = config.programs.nixvim.plugins.treesitter.grammarPackages;
-        }
-      ];
-    }).config.build.package;
 in
 {
   config = lib.mkMerge [
     # vscode-neovim runs where the workspace is (see `remote.extensionKind`),
-    # so it starts the Neovim of the machine whose files it edits, found on
-    # that machine's PATH: VS Code takes the path from the local settings,
-    # where a store path would name another machine's store.
+    # so it starts the `nvim` on PATH of the machine whose files it edits,
+    # with that machine's Neovim config, which loads its VS Code profile.
     #
     # Windows' VS Code starts it through wsl.exe in local windows (`just
     # vscode-windows` writes those settings). vscode-neovim calls `wslpath`
     # from the WSL shell and from Neovim; NixOS-WSL links it only into /bin,
     # which NixOS keeps off PATH.
-    (lib.mkIf cfg.vscode.neovim.enable {
+    (lib.mkIf (cfg.neovim.enable && isWsl) {
       home.packages = [
-        (pkgs.runCommand "nvim-vscode" { } ''
+        (pkgs.runCommand "wslpath" { } ''
           mkdir -p $out/bin
-          ln -s ${lib.getExe neovim} $out/bin/nvim-vscode
-          ${lib.optionalString isWsl "ln -s /init $out/bin/wslpath"}
+          ln -s /init $out/bin/wslpath
         '')
       ];
     })
@@ -107,7 +81,7 @@ in
             # Neovim's scrolloff; vscode-neovim leaves scrolling to VS Code.
             "editor.cursorSurroundingLines" = 4;
 
-            "vscode-neovim.neovimExecutablePaths.${platform}" = "nvim-vscode";
+            "vscode-neovim.neovimExecutablePaths.${platform}" = "nvim";
             # In a Remote-SSH window vscode-neovim runs on the remote, beside
             # the files, and Remote-SSH installs it there on connect.
             "remote.extensionKind"."asvetliakov.vscode-neovim" = [ "workspace" ];

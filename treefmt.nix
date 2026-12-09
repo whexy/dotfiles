@@ -4,7 +4,8 @@
 #   - `nix fmt`                         (flake.formatter)
 #   - the `treefmt` git pre-commit hook (devShell + checks.<system>.pre-commit)
 #
-# Formatter choices mirror the Nixvim language modules so editor and CLI agree.
+# Formatter choices mirror the Neovim config's languages
+# (modules/home/editor/nvim/lua/dotfiles/languages.lua) so editor and CLI agree.
 _: {
   projectRootFile = "flake.nix";
   programs = {

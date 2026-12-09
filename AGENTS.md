@@ -1126,6 +1126,28 @@ To add a home:
 `journalctl --user -u tailnet-relay` then shows
 `tailnet: up as <hostName>.at-basking.ts.net.`
 
+## Neovim
+
+`modules/home/editor/nvim` is an ordinary Neovim config directory, plain Lua
+that runs the same with or without Nix; its README covers use outside the
+dotfiles. `modules/home/editor/neovim.nix` only installs Neovim and links the
+directory to `~/.config/nvim`, and generates no Lua:
+
+- Plugins are installed by Neovim's own `vim.pack` from the specs in
+  `lua/dotfiles/plugins.lua`, pinned in `nvim-pack-lock.json`. Nix does not
+  provide them, so the nightly update does not move them; the config's
+  README says how to write new pins, which each host's next start installs.
+- Language servers, formatters and linters are found by name on `PATH`.
+  `lua/dotfiles/languages.lua` lists them per language, and
+  `modules/home/editor/languages.nix` installs them for each enabled
+  language when `dotfiles.editor.neovim.dev` is on. Tree-sitter parsers are built at the
+  first start, with the `tree-sitter` CLI and a C compiler.
+- Without `neovim.dev`, the wrapper defaults `NVIM_PROFILE` to `minimal`,
+  which loads no plugin and downloads nothing.
+- The link is per file (`recursive = true`). Neovim 0.13's `:connect ssh://`
+  copies the directory with its modes to `~/.config/nvim-remote` and deletes
+  it before the next copy, which a directory from the store would forbid.
+
 ## Package updates
 
 A package that fetches an upstream release declares how it is updated, as

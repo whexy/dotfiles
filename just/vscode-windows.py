@@ -56,13 +56,13 @@ def merged(current, value):
 def main():
     path, distro = sys.argv[1:]
     extension = "asvetliakov.vscode-neovim"
-    # Local windows start nvim-vscode in this distro through wsl.exe; in a
+    # Local windows start nvim in this distro through wsl.exe; in a
     # Remote-SSH window vscode-neovim runs on the remote and starts that
-    # host's nvim-vscode, as nix-managed VS Code does (editor/vscode.nix).
+    # host's nvim, as nix-managed VS Code does (editor/vscode.nix).
     wanted = {
         "vscode-neovim.useWSL": True,
         "vscode-neovim.wslDistribution": distro,
-        "vscode-neovim.neovimExecutablePaths.linux": "nvim-vscode",
+        "vscode-neovim.neovimExecutablePaths.linux": "nvim",
         "remote.extensionKind": {extension: ["workspace"]},
         "remote.SSH.defaultExtensions": [extension],
     }
