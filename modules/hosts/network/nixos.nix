@@ -323,6 +323,10 @@ in
           "--relay-server-static-endpoints=${lib.concatStringsSep "," cfg.tailscale.peerRelay.staticEndpoints}"
         ];
       };
+      # A switch restarts a changed unit only while it is active, and this
+      # oneshot otherwise exits, so new flags would wait for tailscaled's
+      # next start.
+      systemd.services.tailscaled-set.serviceConfig.RemainAfterExit = true;
     })
 
     (lib.mkIf (cfg.tailscale.enable && cfg.tailscale.userOperator && !wsl) {
