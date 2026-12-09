@@ -132,6 +132,30 @@
           (Incus guests on one host) must give each node a distinct value.
         '';
       };
+      peerRelay = {
+        port = lib.mkOption {
+          type = lib.types.nullOr lib.types.port;
+          default = null;
+          example = 40000;
+          description = ''
+            UDP port on which this host serves as a Tailscale peer relay
+            (NixOS), or null for none. The firewall opens it, and any NAT in
+            front of the host must forward it from the internet. Peers relay
+            through it only where the tailnet policy grants them
+            `tailscale.com/cap/relay` to this node.
+          '';
+        };
+        staticEndpoints = lib.mkOption {
+          type = lib.types.listOf lib.types.str;
+          default = [ ];
+          example = [ "192.0.2.1:40000" ];
+          description = ''
+            `IP:port` endpoints the relay advertises besides the addresses it
+            discovers itself: the public address and forwarded port of a NAT
+            in front of the host.
+          '';
+        };
+      };
       rex = {
         enable = lib.mkEnableOption ''
           Rex for the primary user on the tailnet, at

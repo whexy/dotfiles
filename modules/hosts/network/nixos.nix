@@ -313,10 +313,16 @@ in
       };
     })
 
-    # Set either way, so turning the option off stops a server tailscaled
+    # Set either way, so turning an option off stops a server tailscaled
     # would otherwise keep across restarts.
     (lib.mkIf (cfg.tailscale.enable && !wsl) {
-      services.tailscale.extraSetFlags = [ "--ssh=${lib.boolToString cfg.tailscale.ssh.enable}" ];
+      services.tailscale = {
+        relayServerPort = if cfg.tailscale.peerRelay.port == null then "" else cfg.tailscale.peerRelay.port;
+        extraSetFlags = [
+          "--ssh=${lib.boolToString cfg.tailscale.ssh.enable}"
+          "--relay-server-static-endpoints=${lib.concatStringsSep "," cfg.tailscale.peerRelay.staticEndpoints}"
+        ];
+      };
     })
 
     (lib.mkIf (cfg.tailscale.enable && cfg.tailscale.userOperator && !wsl) {
