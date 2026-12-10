@@ -148,6 +148,13 @@ in
         description = "Wait for internet${lib.optionalString config.services.tailscale.enable " and the tailnet"} before marking this boot good";
         requiredBy = [ "boot-complete.target" ];
         before = [ "boot-complete.target" ];
+        # It judges the booted generation, so a switch must never stop it:
+        # stopping it stops boot-complete.target and with it
+        # systemd-bless-boot, which the switch then starts again, and
+        # `systemd-bless-boot good` fails once the booted entry has left the
+        # ESP, failing the switch.
+        restartIfChanged = false;
+        unitConfig.X-StopOnRemoval = false;
         serviceConfig = {
           Type = "oneshot";
           RemainAfterExit = true;
