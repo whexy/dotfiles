@@ -43,15 +43,15 @@ let
 in
 pkgs.buildNpmPackage (finalAttrs: {
   pname = "rea-agents";
-  version = "7.0.0";
+  version = "7.1.0";
 
   src = pkgs.fetchurl {
     url = "https://registry.npmjs.org/rea-agents/-/rea-agents-${finalAttrs.version}.tgz";
-    hash = "sha256-pBYmHbMRbFwrjGaWVi0SR3r9dtwP8z+3WlpGKENV1eo=";
+    hash = "sha256-pd8XwAf9aoUHKjaMm5RPV2mRhZCc3u5pDQuidMvr9Dk=";
   };
 
   nodejs = pkgs.nodejs_24;
-  npmDepsHash = "sha256-cnz3Nj48cU9iHUFc2J93YqL2T3/fzrp8WVVaAsnhrpw=";
+  npmDepsHash = "sha256-aMoobthuitZB5YwUBo0leOVX76yLikqw9Zf/SXmyj6Y=";
 
   inherit (npm) postPatch dontNpmBuild;
 
