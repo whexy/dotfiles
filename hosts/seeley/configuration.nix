@@ -6,7 +6,6 @@
     caps = [
       "base"
       "dev"
-      "gui"
     ];
     modules = [
       ./disk-config.nix
@@ -48,8 +47,8 @@
       bootAssessment.enable = true;
       diskHealth.enable = true;
     };
-    # A lab desktop that mostly serves as a headless server, on someone
-    # else's power bill.
+    # A lab desktop that serves as a headless server, on someone else's
+    # power bill.
     power = {
       alwaysOn.enable = true;
       performance.enable = true;

@@ -1,6 +1,7 @@
 # GTX 1660 Super (Turing) beside the Alder Lake iGPU. The monitor is wired to
-# the iGPU, so the desktop renders there and the Nvidia card serves CUDA,
-# containers, and apps launched through PRIME offload (`nvidia-offload`).
+# the iGPU; the Nvidia card serves CUDA, containers, and programs launched
+# through PRIME offload (`nvidia-offload`). The host has no desktop, but
+# `services.xserver.videoDrivers` is still what makes NixOS load the driver.
 { config, ... }:
 {
   services.xserver.videoDrivers = [
