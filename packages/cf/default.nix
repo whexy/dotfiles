@@ -26,17 +26,17 @@ let
 in
 pkgs.buildNpmPackage (finalAttrs: {
   pname = "cf";
-  version = "1.0.0";
+  version = "1.1.0";
 
   src = pkgs.fetchurl {
     url = "https://registry.npmjs.org/cf/-/cf-${finalAttrs.version}.tgz";
-    hash = "sha256-Beyb3/9Y5FBxrSjwaH+YsgtrEL6PCGsSvPWwkxITcsc=";
+    hash = "sha256-wYLtRZguI/UO6I8MdWArikDXdaa4R/K3xPBf543B4IE=";
   };
 
   # engines: ^22.23 || ^24.22 || ^26.12; the Darwin branch's nodejs_24 is
   # still 24.21.
   nodejs = pkgs.nodejs_22;
-  npmDepsHash = "sha256-JOX1rnQ0VhuiAgFOjFm1SDCHUuYrMeKCiUhl+/5fzkg=";
+  npmDepsHash = "sha256-pLWzpHsCBn9rH8DEhdHykf5d8akXqhkIYhpbVTavMzQ=";
 
   # Nix owns this copy, so the daily update notice, which tells the user to
   # `npm install --global cf@latest`, would only install a second one. The
