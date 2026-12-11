@@ -52,7 +52,7 @@ Woodpecker CI runs the pre-commit checks (treefmt, statix, nil, deadnix) and
 evaluates configurations on every push to master.
 
 Nightly, a GitHub App bot updates every `flake.lock` input and every package
-that pins an upstream release, one commit each. The bot runs the same checks
+that pins an upstream release, in one commit. The bot runs the same checks
 before it pushes.
 
 Servers and standalone Home Manager setups auto-upgrade daily from the flake, so

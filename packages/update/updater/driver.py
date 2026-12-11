@@ -1,4 +1,4 @@
-"""``nix run .#update [-- names...] [--list] [--commit]``."""
+"""``nix run .#update [-- names...] [--list] [--stage] [--report FILE]``."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ import re
 import sys
 import traceback
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 from . import UpdateError, nix
 from .kinds import run_kind
@@ -67,9 +67,29 @@ def changed_files(directory: Path, saved: Snapshot) -> list[Path]:
     return [directory / n for n in sorted(names)]
 
 
-def commit_message(name: str, old: str, new: str, changelog: str | None) -> list[str]:
-    title = f"chore({name}): {old} -> {new}" if old != new else f"chore({name}): refresh {new} pins"
-    return [title] + ([f"Changelog: {changelog}"] if changelog else [])
+class Update(NamedTuple):
+    name: str
+    old: str
+    new: str
+    changelog: str | None
+
+
+def report(updates: list[Update]) -> str:
+    """The updates as a section of the nightly commit's message."""
+    rows = [
+        (
+            u.name,
+            f"{u.old} -> {u.new}" if u.old != u.new else f"{u.new} (pins refreshed)",
+            u.changelog or "",
+        )
+        for u in updates
+    ]
+    widths = [max(len(row[i]) for row in rows) for i in range(2)]
+    lines = [
+        f"  {name.ljust(widths[0])}  {change.ljust(widths[1])}  {changelog}".rstrip()
+        for name, change, changelog in rows
+    ]
+    return "\n".join(["Package pins:", *lines]) + "\n"
 
 
 def discover(root: Path) -> dict[str, dict[str, Any]]:
@@ -128,9 +148,9 @@ def check_skills(pkg: Package) -> None:
         ) from None
 
 
-def update(pkg: Package, *, commit: bool) -> str | None:
-    """Update one package; return its new version, or None when unchanged."""
-    if commit and nix.git("status", "--porcelain", "--", str(pkg.dir)):
+def update(pkg: Package, *, stage: bool) -> Update | None:
+    """Update one package; return the update, or None when unchanged."""
+    if stage and nix.git("status", "--porcelain", "--", str(pkg.dir)):
         raise UpdateError(f"{pkg.dir} has uncommitted changes")
     saved = snapshot(pkg.dir)
     outside = nix.git("status", "--porcelain")
@@ -162,16 +182,14 @@ def update(pkg: Package, *, commit: bool) -> str | None:
         if compare_releases(new, pkg.version) < 0 and not pkg.updater.get("allowDowngrade"):
             raise UpdateError(f"refusing to downgrade {pkg.version} -> {new}")
         check_targets(pkg, [pkg.name, *pkg.updater.get("alsoBuild", [])])
-        if commit:
+        if stage:
             nix.git("add", "-A", "--", str(pkg.dir))
-            message = commit_message(pkg.name, pkg.version, new, info["changelog"])
-            nix.git("commit", "--quiet", *[a for line in message for a in ("-m", line)])
     except BaseException:
         if created:
             nix.git("rm", "--cached", "--quiet", "--", *map(str, created))
         restore(pkg.dir, saved)
         raise
-    return new
+    return Update(pkg.name, pkg.version, new, info["changelog"])
 
 
 def _outside_changed(pkg: Package, before: str) -> bool:
@@ -188,7 +206,10 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="update", description=__doc__)
     parser.add_argument("names", nargs="*", help="packages to update (default: all)")
     parser.add_argument("--list", action="store_true", help="list updatable packages")
-    parser.add_argument("--commit", action="store_true", help="commit each update")
+    # The nightly lane commits the staged updates together with the flake
+    # inputs, so a night's updates take one commit.
+    parser.add_argument("--stage", action="store_true", help="stage each update that passes")
+    parser.add_argument("--report", type=Path, help="write the updates for a commit message")
     args = parser.parse_args(argv)
 
     root = Path(nix.git("rev-parse", "--show-toplevel").strip())
@@ -219,7 +240,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1 if failed else 0
 
     system = nix.current_system()
-    updated: dict[str, str] = {}
+    updates: list[Update] = []
     for name in selected:
         if name in failed:
             continue
@@ -235,24 +256,26 @@ def main(argv: list[str] | None = None) -> int:
         )
         print(f"=== {name} {pkg.version}", file=sys.stderr, flush=True)
         try:
-            new = update(pkg, commit=args.commit)
+            result = update(pkg, stage=args.stage)
         except Exception as error:  # one package must not stop the rest
             if not isinstance(error, UpdateError):
                 traceback.print_exc()
             failed[name] = str(error) or type(error).__name__
             print(f"FAIL {name}: {failed[name]}", file=sys.stderr, flush=True)
             continue
-        if new is None:
+        if result is None:
             print(f"OK   {name}: up to date", file=sys.stderr, flush=True)
         else:
-            updated[name] = f"{pkg.version} -> {new}"
-            print(f"OK   {name}: {updated[name]}", file=sys.stderr, flush=True)
+            updates.append(result)
+            print(f"OK   {name}: {result.old} -> {result.new}", file=sys.stderr, flush=True)
 
+    if args.report and updates:
+        args.report.write_text(report(updates))
     print("\nSummary", file=sys.stderr)
-    for name, change in updated.items():
-        print(f"  updated  {name}  {change}", file=sys.stderr)
+    for u in updates:
+        print(f"  updated  {u.name}  {u.old} -> {u.new}", file=sys.stderr)
     for name, error in failed.items():
         print(f"  failed   {name}  {error.splitlines()[0] if error else ''}", file=sys.stderr)
-    if not updated and not failed:
+    if not updates and not failed:
         print("  every package is up to date", file=sys.stderr)
     return 1 if failed else 0

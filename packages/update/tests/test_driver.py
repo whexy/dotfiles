@@ -31,15 +31,18 @@ class SnapshotTest(unittest.TestCase):
             self.assertEqual((pkg / "sub" / "lock.json").read_text(), "{}")
 
 
-class CommitMessageTest(unittest.TestCase):
-    def test_version_change(self):
+class ReportTest(unittest.TestCase):
+    def test_aligns_updates_and_refreshes(self):
+        updates = [
+            driver.Update("asc", "6.3.0", "6.4.0", "https://x/6.4.0"),
+            driver.Update("pstack", "1", "1", None),
+        ]
         self.assertEqual(
-            driver.commit_message("asc", "6.3.0", "6.4.0", "https://x/6.4.0"),
-            ["chore(asc): 6.3.0 -> 6.4.0", "Changelog: https://x/6.4.0"],
+            driver.report(updates),
+            "Package pins:\n"
+            "  asc     6.3.0 -> 6.4.0      https://x/6.4.0\n"
+            "  pstack  1 (pins refreshed)\n",
         )
-
-    def test_same_version_without_changelog(self):
-        self.assertEqual(driver.commit_message("cf", "1", "1", None), ["chore(cf): refresh 1 pins"])
 
 
 class UpdateTest(unittest.TestCase):
@@ -82,11 +85,11 @@ class UpdateTest(unittest.TestCase):
 
     def test_unchanged(self):
         with mock.patch("updater.driver.run_kind", lambda _pkg: None):
-            self.assertIsNone(driver.update(self.pkg, commit=False))
+            self.assertIsNone(driver.update(self.pkg, stage=False))
 
     def test_downgrade_is_refused_and_reverted(self):
         with self.write_version("1"), self.evaluates_to("1"), self.assertRaises(UpdateError):
-            driver.update(self.pkg, commit=False)
+            driver.update(self.pkg, stage=False)
         self.assertEqual((self.pkg.dir / "sources.json").read_text(), '{"version": "2"}\n')
 
     def test_downgrade_allowed(self):
@@ -96,7 +99,9 @@ class UpdateTest(unittest.TestCase):
             self.evaluates_to("1"),
             mock.patch("updater.driver.check_targets"),
         ):
-            self.assertEqual(driver.update(self.pkg, commit=False), "1")
+            self.assertEqual(
+                driver.update(self.pkg, stage=False), driver.Update("demo", "2", "1", None)
+            )
 
     def test_failed_build_reverts(self):
         def fail(*_a):
@@ -108,7 +113,7 @@ class UpdateTest(unittest.TestCase):
             mock.patch("updater.driver.check_targets", fail),
             self.assertRaises(UpdateError),
         ):
-            driver.update(self.pkg, commit=False)
+            driver.update(self.pkg, stage=False)
         self.assertEqual((self.pkg.dir / "sources.json").read_text(), '{"version": "2"}\n')
 
     def test_broken_skills_revert_only_this_package(self):
@@ -129,7 +134,7 @@ class UpdateTest(unittest.TestCase):
                 UpdateError, f"^packages.x86_64-linux.{driver.SKILLS_PACKAGE} fails"
             ),
         ):
-            driver.update(self.pkg, commit=False)
+            driver.update(self.pkg, stage=False)
         self.assertEqual((self.pkg.dir / "sources.json").read_text(), '{"version": "2"}\n')
 
 

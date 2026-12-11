@@ -53,8 +53,8 @@ clone:
     backend_options: *k8s_heavy
 steps:
   # Update every flake input and every package that pins an upstream release
-  # (nightly cron, or a manual run), one commit each, then check the commits
-  # and push them directly to the repository's primary branch.
+  # (nightly cron, or a manual run) in one commit, then check it and push it
+  # directly to the repository's primary branch.
   update:
     image: ghcr.io/whexy/nix-ci:0.1.0-alpha.2
     when:

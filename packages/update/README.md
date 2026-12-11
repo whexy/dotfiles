@@ -56,7 +56,9 @@ Any kind also takes `subpackages`, `followBranch`, `alsoBuild` and
 ## The nightly lane
 
 The `update` step in `.woodpecker.yml` ([`ci/update.sh`](../../ci/update.sh))
-runs `nix flake update`, then `nix run .#update -- --commit`, which commits
-each package as `chore(<name>): <old> -> <new>`, and pushes after the shared
-check (`ci/check.sh`). When master moved during the run, each push first
+runs `nix flake update`, then `nix run .#update -- --stage --report <file>`,
+which stages each package that passes and writes its old and new version and
+changelog to the file. The lane commits the inputs and packages together as
+`chore: update dependencies`, with the input report and the package pins in
+the body, and pushes after the shared check (`ci/check.sh`). When master moved during the run, each push first
 rebases onto it and checks the rebased tree again.
