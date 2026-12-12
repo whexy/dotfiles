@@ -5,12 +5,12 @@
 { pkgs, flake }:
 pkgs.tailscale.overrideAttrs (
   finalAttrs: old: {
-    version = "1.106.4";
+    version = "1.106.5";
     src = pkgs.fetchFromGitHub {
       owner = "tailscale";
       repo = "tailscale";
       tag = "v${finalAttrs.version}";
-      hash = "sha256-Mgi9NeM+U/Abkz1HCHg0vTrEOS4FJpASmJBGIvIVnPE=";
+      hash = "sha256-A8aF0VnBCGVS4tUPtZhesNIFZhhA/Yy6vyNmVWJBV3I=";
     };
     # nixpkgs' backports, both released in 1.106.
     patches = [ ];
