@@ -65,26 +65,26 @@ To add, change, hide or remove a skill, follow the repo's
 
 ### Where each skill comes from
 
-| Skill                                       | Source                     | Taken                                                       |
-| ------------------------------------------- | -------------------------- | ----------------------------------------------------------- |
-| `modules/home/agents/skills/*`              | local                      | ours                                                        |
-| every skill wxstack publishes               | `wxstack`                  | ours, published in whexy/wxstack                            |
-| `sol-loop`                                  | `tstack`                   | picked from t3dotgg/tstack                                  |
-| `scientific-figure-making`                  | `figures4papers`           | as published in ChenLiu-1996/figures4papers                 |
-| `ketchup`, `bro`                            | `pstack`                   | picked from cursor/plugins' pstack                          |
-| `extract-taste`, `create-canvas`            | `ibelick-skills`           | picked from ibelick/skills                                  |
-| `statechart`, `*-formal-verification-skill` | `formal-verification`      | picked from pstack, with TLC for statechart                 |
-| `transcribe`, `wechat`                      | `transcribe`, `wechat-cli` | as shipped                                                  |
-| `video-edit`                                | local, video editing       | ours; it drives Resolve and the video-edit CLI              |
-| `broll`                                     | local, video making        | ours; it drives several tools                               |
-| `draw`                                      | local, tldraw feature      | ours; only where the whiteboard is reachable                |
-| `reverse-engineer-anything`, `iphone-use`   | `rea-agents`, `iphone-use` | as shipped                                                  |
-| `iphone-use-setup`                          | `iphone-use`               | replaced by `agentic-tooling/iphone/iphone-use-setup`       |
-| `cf-cli`                                    | `cf`                       | patched by `tooling/cloudflare/cf-cli-skill.patch`          |
-| `celld`                                     | `wxstack`                  | patched by `tooling/celld/celld-skill.patch`                |
-| `modern-web-guidance`                       | `modern-web-guidance`      | patched to run the offline CLI; `chrome-extensions` ignored |
-| `asc`, `spark`                              | local, with a reason       | the tools generate theirs at runtime                        |
-| HyperFrames' skills, ManimGX's skill        | `hyperframes`, `manimgx`   | ignored; `broll` reads them by path as `docs`               |
+| Skill                                            | Source                     | Taken                                                       |
+| ------------------------------------------------ | -------------------------- | ----------------------------------------------------------- |
+| `modules/home/agents/skills/*`                   | local                      | ours                                                        |
+| every skill wxstack publishes                    | `wxstack`                  | ours, published in whexy/wxstack                            |
+| `sol-loop`                                       | `tstack`                   | picked from t3dotgg/tstack                                  |
+| `scientific-figure-making`                       | `figures4papers`           | as published in ChenLiu-1996/figures4papers                 |
+| `ketchup`, `bro`                                 | `pstack`                   | picked from cursor/plugins' pstack                          |
+| `extract-taste`, `refine-taste`, `create-canvas` | `ibelick-skills`           | picked from ibelick/skills                                  |
+| `statechart`, `*-formal-verification-skill`      | `formal-verification`      | picked from pstack, with TLC for statechart                 |
+| `transcribe`, `wechat`                           | `transcribe`, `wechat-cli` | as shipped                                                  |
+| `video-edit`                                     | local, video editing       | ours; it drives Resolve and the video-edit CLI              |
+| `broll`                                          | local, video making        | ours; it drives several tools                               |
+| `draw`                                           | local, tldraw feature      | ours; only where the whiteboard is reachable                |
+| `reverse-engineer-anything`, `iphone-use`        | `rea-agents`, `iphone-use` | as shipped                                                  |
+| `iphone-use-setup`                               | `iphone-use`               | replaced by `agentic-tooling/iphone/iphone-use-setup`       |
+| `cf-cli`                                         | `cf`                       | patched by `tooling/cloudflare/cf-cli-skill.patch`          |
+| `celld`                                          | `wxstack`                  | patched by `tooling/celld/celld-skill.patch`                |
+| `modern-web-guidance`                            | `modern-web-guidance`      | patched to run the offline CLI; `chrome-extensions` ignored |
+| `asc`, `spark`                                   | local, with a reason       | the tools generate theirs at runtime                        |
+| HyperFrames' skills, ManimGX's skill             | `hyperframes`, `manimgx`   | ignored; `broll` reads them by path as `docs`               |
 
 Our packages of third-party tools copy every skill upstream publishes into
 `share/skills`; one agents should not see is ignored with a reason.
