@@ -2,6 +2,11 @@
 # installs OBS.
 args@{ lib, pkgs, ... }:
 {
+  imports = [ ./bilibili.nix ];
+
+  options.dotfiles.streaming.bilibili.enable =
+    lib.mkEnableOption "bili-live-tool, which starts a Bilibili live stream and shows its keys for OBS (macOS)";
+
   config = lib.mkIf (args.osConfig.dotfiles.streaming.enable or false) (
     let
       countdown = pkgs.writeShellApplication {
