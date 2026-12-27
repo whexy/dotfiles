@@ -6,6 +6,14 @@ _: {
   programs = {
     nixfmt.enable = true; # .nix          (nixfmt-rfc-style)
     prettier.enable = true; # web languages, json, md, yaml
+    # Lint for the OBS pages with their inline scripts and styles, which
+    # prettier leaves unformatted, without an error, when they do not parse.
+    biome = {
+      enable = true;
+      formatCommand = "lint";
+      includes = [ "modules/home/streaming/obs/*.html" ];
+      settings.html.experimentalFullSupportEnabled = true;
+    };
     ruff-check.enable = true; # .py lint, with safe fixes (ruff.toml)
     ruff-format.enable = true; # .py
     stylua.enable = true; # .lua

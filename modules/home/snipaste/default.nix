@@ -1,5 +1,6 @@
 args@{
   config,
+  flake,
   lib,
   pkgs,
   ...
@@ -34,7 +35,7 @@ let
   settingsFile = pkgs.writeText "snipaste-settings.json" (
     builtins.toJSON (lib.mapAttrs (_: lib.mapAttrs (_: qtValue)) settings)
   );
-  merge = "${pkgs.python3.interpreter} -I ${./merge-ini.py}";
+  merge = "${pkgs.python3.interpreter} -I ${flake.lib.mergeIni}";
 in
 {
   config = lib.mkIf (args.osConfig.dotfiles.snipaste.enable or false) {

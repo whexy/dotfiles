@@ -89,6 +89,7 @@ Read the matching page before working on:
 | T3 Code server: routes, pin, policy, push, desktop app | `modules/home/t3code/README.md`                |
 | Rex routes and servers                                 | `modules/home/terminal/README.md`              |
 | Public tunnels and `host-tunnels`                      | `modules/home/tunnels/README.md`               |
+| OBS profile, scenes and stream pages                   | `modules/home/streaming/README.md`             |
 | Tailnet relay                                          | `modules/home/tailnet-relay/README.md`         |
 | agenix secrets, machine keys, rekeying                 | `secrets/README.md`                            |
 | `cf` and the Cloudflare tokens                         | `modules/home/tooling/cloudflare/README.md`    |

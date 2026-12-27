@@ -1,11 +1,28 @@
 # Streaming group: tools for streaming, wherever the system streaming group
-# installs OBS.
+# installs OBS, and the declared OBS setup (README.md).
 args@{ lib, pkgs, ... }:
 {
-  imports = [ ./bilibili.nix ];
+  imports = [
+    ./bilibili.nix
+    ./obs.nix
+  ];
 
   options.dotfiles.streaming.bilibili.enable =
     lib.mkEnableOption "bili-live-tool, which starts a Bilibili live stream and shows its keys for OBS (macOS)";
+
+  options.dotfiles.streaming.obs = {
+    enable = lib.mkEnableOption "the declared OBS profile and Live Studio scenes (Apple silicon Macs)";
+    cameraId = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      description = "AVFoundation unique ID of the camera; null leaves it to be picked in OBS.";
+    };
+    displayUuid = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      description = "UUID of the display to capture; null leaves it to be picked in OBS.";
+    };
+  };
 
   config = lib.mkIf (args.osConfig.dotfiles.streaming.enable or false) (
     let

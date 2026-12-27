@@ -107,6 +107,9 @@ in
 
   jsonKey = import ./json-key.nix;
 
+  # Script that sets declared keys in an INI file an app also writes.
+  mergeIni = ./merge-ini.py;
+
   agenixDecrypt = import ./agenix-decrypt.nix;
 
   inherit agenixPq;

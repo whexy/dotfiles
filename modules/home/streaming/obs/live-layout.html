@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Live layout</title>
+    <style>
+      /* Drawn over the video sources, which show through its openings. Their
+         places are repeated in the scene items of scene-collection.json.
+         A source's custom CSS sets --view: solo for one opening instead of a
+         screen beside a camera. Colors are Frost's dark theme. */
+      body {
+        margin: 0;
+        overflow: hidden;
+      }
+      svg {
+        display: block;
+        width: 3840px;
+        height: 2160px;
+      }
+      .canvas {
+        mask: url("#split");
+      }
+      .edge {
+        fill: none;
+        stroke: rgb(255 255 255 / 0.1);
+        stroke-width: 2;
+      }
+      .name {
+        fill: rgb(245 245 247 / 0.65);
+        font:
+          600 60px system-ui,
+          sans-serif;
+      }
+      .solo {
+        display: none;
+      }
+      @container style(--view: solo) {
+        .canvas {
+          mask: url("#solo");
+        }
+        .split {
+          display: none;
+        }
+        .solo {
+          display: inline;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <svg viewBox="0 0 3840 2160" aria-hidden="true">
+      <defs>
+        <radialGradient id="warm">
+          <stop
+            offset="0"
+            stop-color="oklch(65.6% 0.241 354.3)"
+            stop-opacity="0.18"
+          />
+          <stop
+            offset="0.25"
+            stop-color="oklch(65.6% 0.241 354.3)"
+            stop-opacity="0.144"
+          />
+          <stop
+            offset="0.5"
+            stop-color="oklch(65.6% 0.241 354.3)"
+            stop-opacity="0.076"
+          />
+          <stop
+            offset="0.75"
+            stop-color="oklch(65.6% 0.241 354.3)"
+            stop-opacity="0.022"
+          />
+          <stop
+            offset="1"
+            stop-color="oklch(65.6% 0.241 354.3)"
+            stop-opacity="0.0"
+          />
+        </radialGradient>
+        <radialGradient id="cool">
+          <stop
+            offset="0"
+            stop-color="oklch(62.3% 0.214 259.8)"
+            stop-opacity="0.2"
+          />
+          <stop
+            offset="0.25"
+            stop-color="oklch(62.3% 0.214 259.8)"
+            stop-opacity="0.16"
+          />
+          <stop
+            offset="0.5"
+            stop-color="oklch(62.3% 0.214 259.8)"
+            stop-opacity="0.084"
+          />
+          <stop
+            offset="0.75"
+            stop-color="oklch(62.3% 0.214 259.8)"
+            stop-opacity="0.024"
+          />
+          <stop
+            offset="1"
+            stop-color="oklch(62.3% 0.214 259.8)"
+            stop-opacity="0.0"
+          />
+        </radialGradient>
+        <mask id="split">
+          <rect width="3840" height="2160" fill="#fff" />
+          <rect x="48" y="48" width="3264" height="1836" rx="48" />
+          <rect x="3360" y="1116" width="432" height="768" rx="32" />
+        </mask>
+        <mask id="solo">
+          <rect width="3840" height="2160" fill="#fff" />
+          <rect x="256" y="72" width="3328" height="1872" rx="48" />
+        </mask>
+      </defs>
+      <g class="canvas">
+        <rect width="3840" height="2160" fill="#0a0a0a" />
+        <ellipse cx="500" cy="2260" rx="2200" ry="1100" fill="url(#warm)" />
+        <ellipse cx="3900" cy="1250" rx="1700" ry="1700" fill="url(#cool)" />
+      </g>
+      <g class="split">
+        <rect class="edge" x="49" y="49" width="3262" height="1834" rx="47" />
+        <rect class="edge" x="3361" y="1117" width="430" height="766" rx="31" />
+        <text class="name" x="3792" y="2066" text-anchor="end">Whexy</text>
+      </g>
+      <g class="solo">
+        <rect class="edge" x="257" y="73" width="3326" height="1870" rx="47" />
+        <text class="name" x="3584" y="2066" text-anchor="end">Whexy</text>
+      </g>
+    </svg>
+  </body>
+</html>

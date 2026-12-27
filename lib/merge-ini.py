@@ -1,9 +1,9 @@
-"""Set declared keys in Snipaste's config.ini, keeping every other key.
+"""Set declared keys in an app's INI file, keeping every other key.
 
 Usage: merge-ini.py [--check] CONFIG SETTINGS_JSON
 
 SETTINGS_JSON maps each section to its keys and their values, already
-written as Qt's INI format stores them. With --check nothing is written,
+written as the app's INI format stores them. With --check nothing is written,
 and the exit status is 1 when a declared key differs from the file.
 """
 
@@ -17,7 +17,7 @@ from pathlib import Path
 
 def load(path: Path) -> configparser.ConfigParser:
     parser = configparser.ConfigParser(interpolation=None, delimiters=("=",), strict=False)
-    # Qt's keys are case-sensitive.
+    # Qt's and OBS's keys are case-sensitive.
     parser.optionxform = str  # type: ignore[assignment, method-assign]
     parser.read(path, encoding="utf-8")
     return parser
@@ -59,7 +59,7 @@ def main(argv: list[str]) -> int:
             parser.set(section, key, value)
 
     config.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp = tempfile.mkstemp(dir=config.parent, prefix=".config.ini.")
+    fd, tmp = tempfile.mkstemp(dir=config.parent, prefix=f".{config.name}.")
     with os.fdopen(fd, "w", encoding="utf-8") as out:
         out.write(render(parser))
     Path(tmp).chmod(0o644)

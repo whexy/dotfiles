@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Topic</title>
+    <style>
+      /* The text is --topic in the custom CSS of the Topic source, so it can
+         be changed in OBS. Every scene shows the same source. */
+      body {
+        margin: 0;
+        overflow: hidden;
+        color: #ebebeb;
+        font:
+          600 76px/120px system-ui,
+          sans-serif;
+      }
+      p {
+        margin: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      p::before {
+        content: var(--topic, "");
+      }
+    </style>
+  </head>
+  <body>
+    <p></p>
+  </body>
+</html>

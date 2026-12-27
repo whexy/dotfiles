@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Stream intro</title>
+    <style>
+      /* The topic line below the title is the Topic source, placed by the Intro
+         scene. */
+      body {
+        margin: 0;
+        overflow: hidden;
+        color: #f5f5f7;
+        font:
+          600 60px system-ui,
+          sans-serif;
+      }
+      main {
+        position: relative;
+        width: 3840px;
+        height: 2160px;
+        overflow: hidden;
+        background: #0a0a0a;
+      }
+      .glow {
+        position: absolute;
+        width: 4400px;
+        height: 3200px;
+        animation: drift 40s ease-in-out infinite alternate;
+      }
+      .warm {
+        left: -1700px;
+        top: 700px;
+        background: radial-gradient(
+          closest-side,
+          oklch(65.6% 0.241 354.3 / 0.42),
+          oklch(65.6% 0.241 354.3 / 0.336) 25%,
+          oklch(65.6% 0.241 354.3 / 0.176) 50%,
+          oklch(65.6% 0.241 354.3 / 0.05) 75%,
+          oklch(65.6% 0.241 354.3 / 0)
+        );
+      }
+      .cool {
+        right: -1500px;
+        top: -1300px;
+        background: radial-gradient(
+          closest-side,
+          oklch(62.3% 0.214 259.8 / 0.38),
+          oklch(62.3% 0.214 259.8 / 0.304) 25%,
+          oklch(62.3% 0.214 259.8 / 0.16) 50%,
+          oklch(62.3% 0.214 259.8 / 0.046) 75%,
+          oklch(62.3% 0.214 259.8 / 0)
+        );
+        animation-direction: alternate-reverse;
+      }
+      @keyframes drift {
+        from {
+          transform: translate(-200px, 60px);
+        }
+        to {
+          transform: translate(300px, -120px);
+        }
+      }
+      canvas {
+        position: absolute;
+        inset: 0;
+      }
+      h1 {
+        position: absolute;
+        /* Lines the ink of the S, not its box, up with the topic. */
+        left: 248px;
+        top: 1440px;
+        margin: 0;
+        font-size: 340px;
+        font-weight: 700;
+        line-height: 1;
+        letter-spacing: -0.015em;
+      }
+      p {
+        position: absolute;
+        right: 256px;
+        top: 1946px;
+        margin: 0;
+        line-height: 72px;
+        opacity: 0.65;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="glow warm"></div>
+      <div class="glow cool"></div>
+      <canvas width="3840" height="2160"></canvas>
+      <h1>Starting soon</h1>
+      <p>Whexy</p>
+    </main>
+    <script>
+      const canvas = document.querySelector("canvas");
+      const context = canvas.getContext("2d");
+      const { width, height } = canvas;
+      const title = document.querySelector("h1").getBoundingClientRect();
+      // Large enough to survive scaling to 1080p and stream compression.
+      const stars = Array.from({ length: 180 }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        radius: 2 + Math.random() ** 3 * 3.5,
+        rate: 0.0005 + Math.random() * 0.001,
+        phase: Math.random() * 2 * Math.PI,
+      }));
+      // Stars fade out around the title and above the topic line, where they
+      // would look like specks on the letters.
+      function clearance(x, y) {
+        const dx = Math.max(title.left - x, x - title.right, 0);
+        const dy = Math.max(title.top - y, y - title.bottom, 0);
+        const distance = Math.min(Math.hypot(dx, dy), Math.max(1916 - y, 0));
+        return Math.min(distance / 140, 1);
+      }
+      function draw(time) {
+        context.clearRect(0, 0, width, height);
+        context.fillStyle = "#f5f5f7";
+        for (const star of stars) {
+          // Larger stars drift faster, as if nearer, and re-enter on the left.
+          const x = (star.x + time * 0.002 * star.radius) % width;
+          const twinkle = 0.5 + 0.32 * Math.sin(time * star.rate + star.phase);
+          context.globalAlpha = twinkle * clearance(x, star.y);
+          context.beginPath();
+          context.arc(x, star.y, star.radius, 0, 2 * Math.PI);
+          context.fill();
+        }
+        requestAnimationFrame(draw);
+      }
+      requestAnimationFrame(draw);
+    </script>
+  </body>
+</html>

@@ -1,0 +1,1246 @@
+{
+  "AuxAudioDevice1": {
+    "balance": 0.5,
+    "deinterlace_field_order": 0,
+    "deinterlace_mode": 0,
+    "enabled": true,
+    "flags": 0,
+    "hotkeys": {
+      "libobs.monitor-off": [],
+      "libobs.monitor-on": [],
+      "libobs.mute": [],
+      "libobs.push-to-mute": [],
+      "libobs.push-to-talk": [],
+      "libobs.unmute": []
+    },
+    "id": "coreaudio_input_capture",
+    "mixers": 255,
+    "monitoring_enabled": false,
+    "monitoring_type": 0,
+    "muted": false,
+    "name": "Mic/Aux",
+    "prev_ver": 553648128,
+    "private_settings": {},
+    "push-to-mute": false,
+    "push-to-mute-delay": 0,
+    "push-to-talk": false,
+    "push-to-talk-delay": 0,
+    "settings": {
+      "device_id": "default"
+    },
+    "sync": 0,
+    "uuid": "4155459a-0573-4e3a-ad73-4655d87e8fce",
+    "versioned_id": "coreaudio_input_capture",
+    "volume": 1.0
+  },
+  "canvases": [],
+  "current_program_scene": "Live Layout",
+  "current_scene": "Live Layout",
+  "current_transition": "Fade",
+  "groups": [],
+  "modules": {
+    "auto-scene-switcher": {
+      "active": false,
+      "interval": 300,
+      "non_matching_scene": "",
+      "switch_if_not_matching": false,
+      "switches": []
+    },
+    "output-timer": {
+      "autoStartRecordTimer": false,
+      "autoStartStreamTimer": false,
+      "pauseRecordTimer": true,
+      "recordTimerHours": 0,
+      "recordTimerMinutes": 0,
+      "recordTimerSeconds": 30,
+      "streamTimerHours": 0,
+      "streamTimerMinutes": 0,
+      "streamTimerSeconds": 30
+    },
+    "scripts-tool": []
+  },
+  "name": "Live Studio",
+  "preview_locked": false,
+  "quick_transitions": [
+    {
+      "duration": 300,
+      "fade_to_black": false,
+      "hotkeys": [],
+      "id": 1,
+      "name": "Cut"
+    },
+    {
+      "duration": 300,
+      "fade_to_black": false,
+      "hotkeys": [],
+      "id": 2,
+      "name": "Fade"
+    },
+    {
+      "duration": 300,
+      "fade_to_black": true,
+      "hotkeys": [],
+      "id": 3,
+      "name": "Fade"
+    }
+  ],
+  "resolution": {
+    "x": 3840,
+    "y": 2160
+  },
+  "saved_projectors": [],
+  "scaling_enabled": false,
+  "scaling_level": -1,
+  "scaling_off_x": 0.0,
+  "scaling_off_y": 0.0,
+  "scene_order": [
+    {
+      "name": "Scene"
+    },
+    {
+      "name": "Intro"
+    },
+    {
+      "name": "Live Layout"
+    },
+    {
+      "name": "Live Camera"
+    },
+    {
+      "name": "Live Screen"
+    }
+  ],
+  "sources": [
+    {
+      "balance": 0.5,
+      "deinterlace_field_order": 0,
+      "deinterlace_mode": 0,
+      "enabled": true,
+      "flags": 0,
+      "hotkeys": {
+        "libobs.monitor-off": [],
+        "libobs.monitor-on": [],
+        "libobs.mute": [],
+        "libobs.push-to-mute": [],
+        "libobs.push-to-talk": [],
+        "libobs.unmute": []
+      },
+      "id": "macos-avcapture",
+      "mixers": 255,
+      "monitoring_enabled": false,
+      "monitoring_type": 0,
+      "muted": false,
+      "name": "Video Capture Device",
+      "prev_ver": 553648128,
+      "private_settings": {},
+      "push-to-mute": false,
+      "push-to-mute-delay": 0,
+      "push-to-talk": false,
+      "push-to-talk-delay": 0,
+      "settings": {
+        "device_name": "Insta360 Link 2 Pro",
+        "preset": "AVCaptureSessionPreset3840x2160"
+      },
+      "sync": 0,
+      "uuid": "379ec714-dd06-4693-9551-5b1fc27ec1a3",
+      "versioned_id": "macos-avcapture",
+      "volume": 1.0
+    },
+    {
+      "balance": 0.5,
+      "deinterlace_field_order": 0,
+      "deinterlace_mode": 0,
+      "enabled": true,
+      "flags": 0,
+      "hotkeys": {
+        "ObsBrowser.Refresh": [],
+        "libobs.monitor-off": [],
+        "libobs.monitor-on": [],
+        "libobs.mute": [],
+        "libobs.push-to-mute": [],
+        "libobs.push-to-talk": [],
+        "libobs.unmute": []
+      },
+      "id": "browser_source",
+      "mixers": 255,
+      "monitoring_enabled": false,
+      "monitoring_type": 0,
+      "muted": false,
+      "name": "Intro Page",
+      "prev_ver": 553648128,
+      "private_settings": {},
+      "push-to-mute": false,
+      "push-to-mute-delay": 0,
+      "push-to-talk": false,
+      "push-to-talk-delay": 0,
+      "settings": {
+        "height": 2160,
+        "is_local_file": true,
+        "width": 3840
+      },
+      "sync": 0,
+      "uuid": "46d3d1fc-482e-4fb6-bf42-452280fd35e4",
+      "versioned_id": "browser_source",
+      "volume": 1.0
+    },
+    {
+      "balance": 0.5,
+      "deinterlace_field_order": 0,
+      "deinterlace_mode": 0,
+      "enabled": true,
+      "flags": 0,
+      "hotkeys": {
+        "ObsBrowser.Refresh": [],
+        "libobs.monitor-off": [],
+        "libobs.monitor-on": [],
+        "libobs.mute": [],
+        "libobs.push-to-mute": [],
+        "libobs.push-to-talk": [],
+        "libobs.unmute": []
+      },
+      "id": "browser_source",
+      "mixers": 255,
+      "monitoring_enabled": false,
+      "monitoring_type": 0,
+      "muted": false,
+      "name": "Layout",
+      "prev_ver": 553648128,
+      "private_settings": {},
+      "push-to-mute": false,
+      "push-to-mute-delay": 0,
+      "push-to-talk": false,
+      "push-to-talk-delay": 0,
+      "settings": {
+        "height": 2160,
+        "is_local_file": true,
+        "width": 3840
+      },
+      "sync": 0,
+      "uuid": "9fcdb875-23af-45db-8ca8-8692d5e508dc",
+      "versioned_id": "browser_source",
+      "volume": 1.0
+    },
+    {
+      "balance": 0.5,
+      "deinterlace_field_order": 0,
+      "deinterlace_mode": 0,
+      "enabled": true,
+      "flags": 0,
+      "hotkeys": {
+        "libobs.monitor-off": [],
+        "libobs.monitor-on": [],
+        "libobs.mute": [],
+        "libobs.push-to-mute": [],
+        "libobs.push-to-talk": [],
+        "libobs.unmute": []
+      },
+      "id": "screen_capture",
+      "mixers": 255,
+      "monitoring_enabled": false,
+      "monitoring_type": 0,
+      "muted": false,
+      "name": "macOS Screen Capture",
+      "prev_ver": 553648128,
+      "private_settings": {},
+      "push-to-mute": false,
+      "push-to-mute-delay": 0,
+      "push-to-talk": false,
+      "push-to-talk-delay": 0,
+      "settings": {
+        "hide_obs": true
+      },
+      "sync": 0,
+      "uuid": "0bcc347c-47de-4cae-a99a-c9e056417f61",
+      "versioned_id": "screen_capture",
+      "volume": 1.0
+    },
+    {
+      "balance": 0.5,
+      "canvas_uuid": "6c69626f-6273-4c00-9d88-c5136d61696e",
+      "deinterlace_field_order": 0,
+      "deinterlace_mode": 0,
+      "enabled": true,
+      "flags": 0,
+      "hotkeys": {
+        "OBSBasic.SelectScene": [],
+        "libobs.hide_scene_item.1": [],
+        "libobs.show_scene_item.1": []
+      },
+      "id": "scene",
+      "mixers": 0,
+      "monitoring_enabled": false,
+      "monitoring_type": 0,
+      "muted": false,
+      "name": "Scene",
+      "prev_ver": 553648128,
+      "private_settings": {},
+      "push-to-mute": false,
+      "push-to-mute-delay": 0,
+      "push-to-talk": false,
+      "push-to-talk-delay": 0,
+      "settings": {
+        "custom_size": false,
+        "id_counter": 1,
+        "items": [
+          {
+            "align": 5,
+            "blend_method": "default",
+            "blend_type": "normal",
+            "bounds": {
+              "x": 3840.0,
+              "y": 2160.0
+            },
+            "bounds_align": 0,
+            "bounds_crop": false,
+            "bounds_rel": {
+              "x": 3.555555582046509,
+              "y": 2.0
+            },
+            "bounds_type": 2,
+            "crop_bottom": 0,
+            "crop_left": 0,
+            "crop_right": 0,
+            "crop_top": 0,
+            "group_item_backup": false,
+            "hide_transition": {
+              "duration": 300
+            },
+            "id": 1,
+            "locked": false,
+            "name": "Video Capture Device",
+            "pos": {
+              "x": 0.0,
+              "y": 0.0
+            },
+            "pos_rel": {
+              "x": -1.7777777910232544,
+              "y": -1.0
+            },
+            "private_settings": {},
+            "rot": 0.0,
+            "scale": {
+              "x": 1.0,
+              "y": 1.0
+            },
+            "scale_filter": "disable",
+            "scale_ref": {
+              "x": 1920.0,
+              "y": 1080.0
+            },
+            "scale_rel": {
+              "x": 0.5,
+              "y": 0.5
+            },
+            "show_transition": {
+              "duration": 300
+            },
+            "source_uuid": "379ec714-dd06-4693-9551-5b1fc27ec1a3",
+            "visible": true
+          }
+        ]
+      },
+      "sync": 0,
+      "uuid": "c01d5d2a-8fdb-4fa8-b3d5-7dfa82097cfe",
+      "versioned_id": "scene",
+      "volume": 1.0
+    },
+    {
+      "balance": 0.5,
+      "canvas_uuid": "6c69626f-6273-4c00-9d88-c5136d61696e",
+      "deinterlace_field_order": 0,
+      "deinterlace_mode": 0,
+      "enabled": true,
+      "flags": 0,
+      "hotkeys": {
+        "OBSBasic.SelectScene": [],
+        "libobs.hide_scene_item.1": [],
+        "libobs.hide_scene_item.2": [],
+        "libobs.show_scene_item.1": [],
+        "libobs.show_scene_item.2": []
+      },
+      "id": "scene",
+      "mixers": 0,
+      "monitoring_enabled": false,
+      "monitoring_type": 0,
+      "muted": false,
+      "name": "Intro",
+      "prev_ver": 553648128,
+      "private_settings": {},
+      "push-to-mute": false,
+      "push-to-mute-delay": 0,
+      "push-to-talk": false,
+      "push-to-talk-delay": 0,
+      "settings": {
+        "custom_size": false,
+        "id_counter": 2,
+        "items": [
+          {
+            "align": 5,
+            "blend_method": "default",
+            "blend_type": "normal",
+            "bounds": {
+              "x": 0.0,
+              "y": 0.0
+            },
+            "bounds_align": 0,
+            "bounds_crop": false,
+            "bounds_rel": {
+              "x": 0.0,
+              "y": 0.0
+            },
+            "bounds_type": 0,
+            "crop_bottom": 0,
+            "crop_left": 0,
+            "crop_right": 0,
+            "crop_top": 0,
+            "group_item_backup": false,
+            "hide_transition": {
+              "duration": 300
+            },
+            "id": 1,
+            "locked": false,
+            "name": "Intro Page",
+            "pos": {
+              "x": 0.0,
+              "y": 0.0
+            },
+            "pos_rel": {
+              "x": -1.7777777777777777,
+              "y": -1.0
+            },
+            "private_settings": {},
+            "rot": 0.0,
+            "scale": {
+              "x": 1.0,
+              "y": 1.0
+            },
+            "scale_filter": "disable",
+            "scale_ref": {
+              "x": 3840.0,
+              "y": 2160.0
+            },
+            "scale_rel": {
+              "x": 1.0,
+              "y": 1.0
+            },
+            "show_transition": {
+              "duration": 300
+            },
+            "source_uuid": "46d3d1fc-482e-4fb6-bf42-452280fd35e4",
+            "visible": true
+          },
+          {
+            "align": 5,
+            "blend_method": "default",
+            "blend_type": "normal",
+            "bounds": {
+              "x": 0.0,
+              "y": 0.0
+            },
+            "bounds_align": 0,
+            "bounds_crop": false,
+            "bounds_rel": {
+              "x": 0.0,
+              "y": 0.0
+            },
+            "bounds_type": 0,
+            "crop_bottom": 0,
+            "crop_left": 0,
+            "crop_right": 0,
+            "crop_top": 0,
+            "group_item_backup": false,
+            "hide_transition": {
+              "duration": 300
+            },
+            "id": 2,
+            "locked": false,
+            "name": "Topic",
+            "pos": {
+              "x": 256.0,
+              "y": 1916.0
+            },
+            "pos_rel": {
+              "x": -1.5407407407407407,
+              "y": 0.774074074074074
+            },
+            "private_settings": {},
+            "rot": 0.0,
+            "scale": {
+              "x": 1.0,
+              "y": 1.0
+            },
+            "scale_filter": "disable",
+            "scale_ref": {
+              "x": 3840.0,
+              "y": 2160.0
+            },
+            "scale_rel": {
+              "x": 1.0,
+              "y": 1.0
+            },
+            "show_transition": {
+              "duration": 300
+            },
+            "source_uuid": "c3f81a27-6d94-4e0a-a512-7b08e9d6f35c",
+            "visible": true
+          }
+        ]
+      },
+      "sync": 0,
+      "uuid": "c618e87a-9f1d-4205-b867-5403465b20bb",
+      "versioned_id": "scene",
+      "volume": 1.0
+    },
+    {
+      "balance": 0.5,
+      "canvas_uuid": "6c69626f-6273-4c00-9d88-c5136d61696e",
+      "deinterlace_field_order": 0,
+      "deinterlace_mode": 0,
+      "enabled": true,
+      "flags": 0,
+      "hotkeys": {
+        "OBSBasic.SelectScene": [],
+        "libobs.hide_scene_item.1": [],
+        "libobs.hide_scene_item.2": [],
+        "libobs.hide_scene_item.3": [],
+        "libobs.hide_scene_item.4": [],
+        "libobs.show_scene_item.1": [],
+        "libobs.show_scene_item.2": [],
+        "libobs.show_scene_item.3": [],
+        "libobs.show_scene_item.4": []
+      },
+      "id": "scene",
+      "mixers": 0,
+      "monitoring_enabled": false,
+      "monitoring_type": 0,
+      "muted": false,
+      "name": "Live Layout",
+      "prev_ver": 553648128,
+      "private_settings": {},
+      "push-to-mute": false,
+      "push-to-mute-delay": 0,
+      "push-to-talk": false,
+      "push-to-talk-delay": 0,
+      "settings": {
+        "custom_size": false,
+        "id_counter": 4,
+        "items": [
+          {
+            "align": 5,
+            "blend_method": "default",
+            "blend_type": "normal",
+            "bounds": {
+              "x": 3264.0,
+              "y": 1836.0
+            },
+            "bounds_align": 0,
+            "bounds_crop": false,
+            "bounds_rel": {
+              "x": 3.022222222222222,
+              "y": 1.7
+            },
+            "bounds_type": 2,
+            "crop_bottom": 0,
+            "crop_left": 0,
+            "crop_right": 0,
+            "crop_top": 0,
+            "group_item_backup": false,
+            "hide_transition": {
+              "duration": 300
+            },
+            "id": 1,
+            "locked": false,
+            "name": "macOS Screen Capture",
+            "pos": {
+              "x": 48.0,
+              "y": 48.0
+            },
+            "pos_rel": {
+              "x": -1.7333333333333334,
+              "y": -0.9555555555555556
+            },
+            "private_settings": {},
+            "rot": 0.0,
+            "scale": {
+              "x": 1.0,
+              "y": 1.0
+            },
+            "scale_filter": "disable",
+            "scale_ref": {
+              "x": 3840.0,
+              "y": 2160.0
+            },
+            "scale_rel": {
+              "x": 1.0,
+              "y": 1.0
+            },
+            "show_transition": {
+              "duration": 300
+            },
+            "source_uuid": "0bcc347c-47de-4cae-a99a-c9e056417f61",
+            "visible": true
+          },
+          {
+            "align": 5,
+            "blend_method": "default",
+            "blend_type": "normal",
+            "bounds": {
+              "x": 436.0,
+              "y": 772.0
+            },
+            "bounds_align": 0,
+            "bounds_crop": false,
+            "bounds_rel": {
+              "x": 0.40370370370370373,
+              "y": 0.7148148148148148
+            },
+            "bounds_type": 2,
+            "crop_bottom": 0,
+            "crop_left": 1312,
+            "crop_right": 1312,
+            "crop_top": 0,
+            "group_item_backup": false,
+            "hide_transition": {
+              "duration": 300
+            },
+            "id": 2,
+            "locked": false,
+            "name": "Video Capture Device",
+            "pos": {
+              "x": 3358.0,
+              "y": 1114.0
+            },
+            "pos_rel": {
+              "x": 1.3314814814814815,
+              "y": 0.03148148148148148
+            },
+            "private_settings": {},
+            "rot": 0.0,
+            "scale": {
+              "x": 1.0,
+              "y": 1.0
+            },
+            "scale_filter": "disable",
+            "scale_ref": {
+              "x": 3840.0,
+              "y": 2160.0
+            },
+            "scale_rel": {
+              "x": 1.0,
+              "y": 1.0
+            },
+            "show_transition": {
+              "duration": 300
+            },
+            "source_uuid": "379ec714-dd06-4693-9551-5b1fc27ec1a3",
+            "visible": true
+          },
+          {
+            "align": 5,
+            "blend_method": "default",
+            "blend_type": "normal",
+            "bounds": {
+              "x": 0.0,
+              "y": 0.0
+            },
+            "bounds_align": 0,
+            "bounds_crop": false,
+            "bounds_rel": {
+              "x": 0.0,
+              "y": 0.0
+            },
+            "bounds_type": 0,
+            "crop_bottom": 0,
+            "crop_left": 0,
+            "crop_right": 0,
+            "crop_top": 0,
+            "group_item_backup": false,
+            "hide_transition": {
+              "duration": 300
+            },
+            "id": 3,
+            "locked": false,
+            "name": "Layout",
+            "pos": {
+              "x": 0.0,
+              "y": 0.0
+            },
+            "pos_rel": {
+              "x": -1.7777777777777777,
+              "y": -1.0
+            },
+            "private_settings": {},
+            "rot": 0.0,
+            "scale": {
+              "x": 1.0,
+              "y": 1.0
+            },
+            "scale_filter": "disable",
+            "scale_ref": {
+              "x": 3840.0,
+              "y": 2160.0
+            },
+            "scale_rel": {
+              "x": 1.0,
+              "y": 1.0
+            },
+            "show_transition": {
+              "duration": 300
+            },
+            "source_uuid": "9fcdb875-23af-45db-8ca8-8692d5e508dc",
+            "visible": true
+          },
+          {
+            "align": 5,
+            "blend_method": "default",
+            "blend_type": "normal",
+            "bounds": {
+              "x": 0.0,
+              "y": 0.0
+            },
+            "bounds_align": 0,
+            "bounds_crop": false,
+            "bounds_rel": {
+              "x": 0.0,
+              "y": 0.0
+            },
+            "bounds_type": 0,
+            "crop_bottom": 0,
+            "crop_left": 0,
+            "crop_right": 0,
+            "crop_top": 0,
+            "group_item_backup": false,
+            "hide_transition": {
+              "duration": 300
+            },
+            "id": 4,
+            "locked": false,
+            "name": "Topic",
+            "pos": {
+              "x": 48.0,
+              "y": 1978.0
+            },
+            "pos_rel": {
+              "x": -1.7333333333333334,
+              "y": 0.8314814814814815
+            },
+            "private_settings": {},
+            "rot": 0.0,
+            "scale": {
+              "x": 1.0,
+              "y": 1.0
+            },
+            "scale_filter": "disable",
+            "scale_ref": {
+              "x": 3840.0,
+              "y": 2160.0
+            },
+            "scale_rel": {
+              "x": 1.0,
+              "y": 1.0
+            },
+            "show_transition": {
+              "duration": 300
+            },
+            "source_uuid": "c3f81a27-6d94-4e0a-a512-7b08e9d6f35c",
+            "visible": true
+          }
+        ]
+      },
+      "sync": 0,
+      "uuid": "367f9757-974c-4385-9dee-2a8d0012ae3f",
+      "versioned_id": "scene",
+      "volume": 1.0
+    },
+    {
+      "balance": 0.5,
+      "canvas_uuid": "6c69626f-6273-4c00-9d88-c5136d61696e",
+      "deinterlace_field_order": 0,
+      "deinterlace_mode": 0,
+      "enabled": true,
+      "flags": 0,
+      "hotkeys": {
+        "OBSBasic.SelectScene": [],
+        "libobs.hide_scene_item.1": [],
+        "libobs.hide_scene_item.2": [],
+        "libobs.hide_scene_item.3": [],
+        "libobs.show_scene_item.1": [],
+        "libobs.show_scene_item.2": [],
+        "libobs.show_scene_item.3": []
+      },
+      "id": "scene",
+      "mixers": 0,
+      "monitoring_enabled": false,
+      "monitoring_type": 0,
+      "muted": false,
+      "name": "Live Camera",
+      "prev_ver": 553648128,
+      "private_settings": {},
+      "push-to-mute": false,
+      "push-to-mute-delay": 0,
+      "push-to-talk": false,
+      "push-to-talk-delay": 0,
+      "settings": {
+        "custom_size": false,
+        "id_counter": 3,
+        "items": [
+          {
+            "align": 5,
+            "blend_method": "default",
+            "blend_type": "normal",
+            "bounds": {
+              "x": 3328.0,
+              "y": 1872.0
+            },
+            "bounds_align": 0,
+            "bounds_crop": false,
+            "bounds_rel": {
+              "x": 3.0814814814814815,
+              "y": 1.7333333333333334
+            },
+            "bounds_type": 2,
+            "crop_bottom": 0,
+            "crop_left": 0,
+            "crop_right": 0,
+            "crop_top": 0,
+            "group_item_backup": false,
+            "hide_transition": {
+              "duration": 300
+            },
+            "id": 1,
+            "locked": false,
+            "name": "Video Capture Device",
+            "pos": {
+              "x": 256.0,
+              "y": 72.0
+            },
+            "pos_rel": {
+              "x": -1.5407407407407407,
+              "y": -0.9333333333333333
+            },
+            "private_settings": {},
+            "rot": 0.0,
+            "scale": {
+              "x": 1.0,
+              "y": 1.0
+            },
+            "scale_filter": "disable",
+            "scale_ref": {
+              "x": 3840.0,
+              "y": 2160.0
+            },
+            "scale_rel": {
+              "x": 1.0,
+              "y": 1.0
+            },
+            "show_transition": {
+              "duration": 300
+            },
+            "source_uuid": "379ec714-dd06-4693-9551-5b1fc27ec1a3",
+            "visible": true
+          },
+          {
+            "align": 5,
+            "blend_method": "default",
+            "blend_type": "normal",
+            "bounds": {
+              "x": 0.0,
+              "y": 0.0
+            },
+            "bounds_align": 0,
+            "bounds_crop": false,
+            "bounds_rel": {
+              "x": 0.0,
+              "y": 0.0
+            },
+            "bounds_type": 0,
+            "crop_bottom": 0,
+            "crop_left": 0,
+            "crop_right": 0,
+            "crop_top": 0,
+            "group_item_backup": false,
+            "hide_transition": {
+              "duration": 300
+            },
+            "id": 2,
+            "locked": false,
+            "name": "Layout Solo",
+            "pos": {
+              "x": 0.0,
+              "y": 0.0
+            },
+            "pos_rel": {
+              "x": -1.7777777777777777,
+              "y": -1.0
+            },
+            "private_settings": {},
+            "rot": 0.0,
+            "scale": {
+              "x": 1.0,
+              "y": 1.0
+            },
+            "scale_filter": "disable",
+            "scale_ref": {
+              "x": 3840.0,
+              "y": 2160.0
+            },
+            "scale_rel": {
+              "x": 1.0,
+              "y": 1.0
+            },
+            "show_transition": {
+              "duration": 300
+            },
+            "source_uuid": "0e6b9d54-2a3f-4c1b-b7f8-91d3c5a0e472",
+            "visible": true
+          },
+          {
+            "align": 5,
+            "blend_method": "default",
+            "blend_type": "normal",
+            "bounds": {
+              "x": 0.0,
+              "y": 0.0
+            },
+            "bounds_align": 0,
+            "bounds_crop": false,
+            "bounds_rel": {
+              "x": 0.0,
+              "y": 0.0
+            },
+            "bounds_type": 0,
+            "crop_bottom": 0,
+            "crop_left": 0,
+            "crop_right": 0,
+            "crop_top": 0,
+            "group_item_backup": false,
+            "hide_transition": {
+              "duration": 300
+            },
+            "id": 3,
+            "locked": false,
+            "name": "Topic",
+            "pos": {
+              "x": 256.0,
+              "y": 1978.0
+            },
+            "pos_rel": {
+              "x": -1.5407407407407407,
+              "y": 0.8314814814814815
+            },
+            "private_settings": {},
+            "rot": 0.0,
+            "scale": {
+              "x": 1.0,
+              "y": 1.0
+            },
+            "scale_filter": "disable",
+            "scale_ref": {
+              "x": 3840.0,
+              "y": 2160.0
+            },
+            "scale_rel": {
+              "x": 1.0,
+              "y": 1.0
+            },
+            "show_transition": {
+              "duration": 300
+            },
+            "source_uuid": "c3f81a27-6d94-4e0a-a512-7b08e9d6f35c",
+            "visible": true
+          }
+        ]
+      },
+      "sync": 0,
+      "uuid": "5f0a7c1e-3b0d-4c52-9a86-2e7d41b9c610",
+      "versioned_id": "scene",
+      "volume": 1.0
+    },
+    {
+      "balance": 0.5,
+      "canvas_uuid": "6c69626f-6273-4c00-9d88-c5136d61696e",
+      "deinterlace_field_order": 0,
+      "deinterlace_mode": 0,
+      "enabled": true,
+      "flags": 0,
+      "hotkeys": {
+        "OBSBasic.SelectScene": [],
+        "libobs.hide_scene_item.1": [],
+        "libobs.hide_scene_item.2": [],
+        "libobs.hide_scene_item.3": [],
+        "libobs.show_scene_item.1": [],
+        "libobs.show_scene_item.2": [],
+        "libobs.show_scene_item.3": []
+      },
+      "id": "scene",
+      "mixers": 0,
+      "monitoring_enabled": false,
+      "monitoring_type": 0,
+      "muted": false,
+      "name": "Live Screen",
+      "prev_ver": 553648128,
+      "private_settings": {},
+      "push-to-mute": false,
+      "push-to-mute-delay": 0,
+      "push-to-talk": false,
+      "push-to-talk-delay": 0,
+      "settings": {
+        "custom_size": false,
+        "id_counter": 3,
+        "items": [
+          {
+            "align": 5,
+            "blend_method": "default",
+            "blend_type": "normal",
+            "bounds": {
+              "x": 3328.0,
+              "y": 1872.0
+            },
+            "bounds_align": 0,
+            "bounds_crop": false,
+            "bounds_rel": {
+              "x": 3.0814814814814815,
+              "y": 1.7333333333333334
+            },
+            "bounds_type": 2,
+            "crop_bottom": 0,
+            "crop_left": 0,
+            "crop_right": 0,
+            "crop_top": 0,
+            "group_item_backup": false,
+            "hide_transition": {
+              "duration": 300
+            },
+            "id": 1,
+            "locked": false,
+            "name": "macOS Screen Capture",
+            "pos": {
+              "x": 256.0,
+              "y": 72.0
+            },
+            "pos_rel": {
+              "x": -1.5407407407407407,
+              "y": -0.9333333333333333
+            },
+            "private_settings": {},
+            "rot": 0.0,
+            "scale": {
+              "x": 1.0,
+              "y": 1.0
+            },
+            "scale_filter": "disable",
+            "scale_ref": {
+              "x": 3840.0,
+              "y": 2160.0
+            },
+            "scale_rel": {
+              "x": 1.0,
+              "y": 1.0
+            },
+            "show_transition": {
+              "duration": 300
+            },
+            "source_uuid": "0bcc347c-47de-4cae-a99a-c9e056417f61",
+            "visible": true
+          },
+          {
+            "align": 5,
+            "blend_method": "default",
+            "blend_type": "normal",
+            "bounds": {
+              "x": 0.0,
+              "y": 0.0
+            },
+            "bounds_align": 0,
+            "bounds_crop": false,
+            "bounds_rel": {
+              "x": 0.0,
+              "y": 0.0
+            },
+            "bounds_type": 0,
+            "crop_bottom": 0,
+            "crop_left": 0,
+            "crop_right": 0,
+            "crop_top": 0,
+            "group_item_backup": false,
+            "hide_transition": {
+              "duration": 300
+            },
+            "id": 2,
+            "locked": false,
+            "name": "Layout Solo",
+            "pos": {
+              "x": 0.0,
+              "y": 0.0
+            },
+            "pos_rel": {
+              "x": -1.7777777777777777,
+              "y": -1.0
+            },
+            "private_settings": {},
+            "rot": 0.0,
+            "scale": {
+              "x": 1.0,
+              "y": 1.0
+            },
+            "scale_filter": "disable",
+            "scale_ref": {
+              "x": 3840.0,
+              "y": 2160.0
+            },
+            "scale_rel": {
+              "x": 1.0,
+              "y": 1.0
+            },
+            "show_transition": {
+              "duration": 300
+            },
+            "source_uuid": "0e6b9d54-2a3f-4c1b-b7f8-91d3c5a0e472",
+            "visible": true
+          },
+          {
+            "align": 5,
+            "blend_method": "default",
+            "blend_type": "normal",
+            "bounds": {
+              "x": 0.0,
+              "y": 0.0
+            },
+            "bounds_align": 0,
+            "bounds_crop": false,
+            "bounds_rel": {
+              "x": 0.0,
+              "y": 0.0
+            },
+            "bounds_type": 0,
+            "crop_bottom": 0,
+            "crop_left": 0,
+            "crop_right": 0,
+            "crop_top": 0,
+            "group_item_backup": false,
+            "hide_transition": {
+              "duration": 300
+            },
+            "id": 3,
+            "locked": false,
+            "name": "Topic",
+            "pos": {
+              "x": 256.0,
+              "y": 1978.0
+            },
+            "pos_rel": {
+              "x": -1.5407407407407407,
+              "y": 0.8314814814814815
+            },
+            "private_settings": {},
+            "rot": 0.0,
+            "scale": {
+              "x": 1.0,
+              "y": 1.0
+            },
+            "scale_filter": "disable",
+            "scale_ref": {
+              "x": 3840.0,
+              "y": 2160.0
+            },
+            "scale_rel": {
+              "x": 1.0,
+              "y": 1.0
+            },
+            "show_transition": {
+              "duration": 300
+            },
+            "source_uuid": "c3f81a27-6d94-4e0a-a512-7b08e9d6f35c",
+            "visible": true
+          }
+        ]
+      },
+      "sync": 0,
+      "uuid": "a94d2b63-71ce-4f0b-8d35-c6e1f8027b4a",
+      "versioned_id": "scene",
+      "volume": 1.0
+    },
+    {
+      "balance": 0.5,
+      "deinterlace_field_order": 0,
+      "deinterlace_mode": 0,
+      "enabled": true,
+      "flags": 0,
+      "hotkeys": {
+        "ObsBrowser.Refresh": [],
+        "libobs.monitor-off": [],
+        "libobs.monitor-on": [],
+        "libobs.mute": [],
+        "libobs.push-to-mute": [],
+        "libobs.push-to-talk": [],
+        "libobs.unmute": []
+      },
+      "id": "browser_source",
+      "mixers": 255,
+      "monitoring_enabled": false,
+      "monitoring_type": 0,
+      "muted": false,
+      "name": "Layout Solo",
+      "prev_ver": 553648128,
+      "private_settings": {},
+      "push-to-mute": false,
+      "push-to-mute-delay": 0,
+      "push-to-talk": false,
+      "push-to-talk-delay": 0,
+      "settings": {
+        "css": ":root { --view: solo; }",
+        "height": 2160,
+        "is_local_file": true,
+        "width": 3840
+      },
+      "sync": 0,
+      "uuid": "0e6b9d54-2a3f-4c1b-b7f8-91d3c5a0e472",
+      "versioned_id": "browser_source",
+      "volume": 1.0
+    },
+    {
+      "balance": 0.5,
+      "deinterlace_field_order": 0,
+      "deinterlace_mode": 0,
+      "enabled": true,
+      "flags": 0,
+      "hotkeys": {
+        "ObsBrowser.Refresh": [],
+        "libobs.monitor-off": [],
+        "libobs.monitor-on": [],
+        "libobs.mute": [],
+        "libobs.push-to-mute": [],
+        "libobs.push-to-talk": [],
+        "libobs.unmute": []
+      },
+      "id": "browser_source",
+      "mixers": 255,
+      "monitoring_enabled": false,
+      "monitoring_type": 0,
+      "muted": false,
+      "name": "Topic",
+      "prev_ver": 553648128,
+      "private_settings": {},
+      "push-to-mute": false,
+      "push-to-mute-delay": 0,
+      "push-to-talk": false,
+      "push-to-talk-delay": 0,
+      "settings": {
+        "css": ":root { --topic: \"\"; }",
+        "height": 120,
+        "is_local_file": true,
+        "width": 2800
+      },
+      "sync": 0,
+      "uuid": "c3f81a27-6d94-4e0a-a512-7b08e9d6f35c",
+      "versioned_id": "browser_source",
+      "volume": 1.0
+    }
+  ],
+  "transition_duration": 300,
+  "transitions": [],
+  "version": 2,
+  "virtual-camera": {
+    "type2": 3
+  }
+}
