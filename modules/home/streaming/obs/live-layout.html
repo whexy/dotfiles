@@ -4,10 +4,24 @@
     <meta charset="utf-8" />
     <title>Live layout</title>
     <style>
-      /* Drawn over the video sources, which show through its openings. Their
-         places are repeated in the scene items of scene-collection.json.
-         A source's custom CSS sets --view: solo for one opening instead of a
-         screen beside a camera. Colors are Frost's dark theme. */
+      /* Drawn over the video sources, which show through its openings. obs.nix
+         works out the openings, sets them here through each source's custom
+         CSS, and places the video sources behind them. The defaults are those
+         of a 16:9 display. Colors are Frost's dark theme. */
+      :root {
+        --x: 48px;
+        --y: 48px;
+        --width: 3264px;
+        --height: 1836px;
+        /* The camera beside the screen; none when --camera is none. */
+        --camera: inline;
+        --camera-x: 3360px;
+        --camera-y: 1116px;
+        --camera-width: 432px;
+        --camera-height: 768px;
+        /* The right edge of the name. */
+        --right: 3792px;
+      }
       body {
         margin: 0;
         overflow: hidden;
@@ -17,33 +31,46 @@
         width: 3840px;
         height: 2160px;
       }
-      .canvas {
-        mask: url("#split");
+      .main {
+        x: var(--x);
+        y: var(--y);
+        width: var(--width);
+        height: var(--height);
+        rx: 48px;
+      }
+      .camera {
+        display: var(--camera);
+        x: var(--camera-x);
+        y: var(--camera-y);
+        width: var(--camera-width);
+        height: var(--camera-height);
+        rx: 32px;
       }
       .edge {
         fill: none;
         stroke: rgb(255 255 255 / 0.1);
         stroke-width: 2;
       }
+      .main.edge {
+        x: calc(var(--x) + 1px);
+        y: calc(var(--y) + 1px);
+        width: calc(var(--width) - 2px);
+        height: calc(var(--height) - 2px);
+        rx: 47px;
+      }
+      .camera.edge {
+        x: calc(var(--camera-x) + 1px);
+        y: calc(var(--camera-y) + 1px);
+        width: calc(var(--camera-width) - 2px);
+        height: calc(var(--camera-height) - 2px);
+        rx: 31px;
+      }
       .name {
         fill: rgb(245 245 247 / 0.65);
         font:
           600 60px system-ui,
           sans-serif;
-      }
-      .solo {
-        display: none;
-      }
-      @container style(--view: solo) {
-        .canvas {
-          mask: url("#solo");
-        }
-        .split {
-          display: none;
-        }
-        .solo {
-          display: inline;
-        }
+        transform: translate(var(--right), 2066px);
       }
     </style>
   </head>
@@ -104,30 +131,20 @@
             stop-opacity="0.0"
           />
         </radialGradient>
-        <mask id="split">
+        <mask id="openings">
           <rect width="3840" height="2160" fill="#fff" />
-          <rect x="48" y="48" width="3264" height="1836" rx="48" />
-          <rect x="3360" y="1116" width="432" height="768" rx="32" />
-        </mask>
-        <mask id="solo">
-          <rect width="3840" height="2160" fill="#fff" />
-          <rect x="256" y="72" width="3328" height="1872" rx="48" />
+          <rect class="main" />
+          <rect class="camera" />
         </mask>
       </defs>
-      <g class="canvas">
+      <g mask="url(#openings)">
         <rect width="3840" height="2160" fill="#0a0a0a" />
         <ellipse cx="500" cy="2260" rx="2200" ry="1100" fill="url(#warm)" />
         <ellipse cx="3900" cy="1250" rx="1700" ry="1700" fill="url(#cool)" />
       </g>
-      <g class="split">
-        <rect class="edge" x="49" y="49" width="3262" height="1834" rx="47" />
-        <rect class="edge" x="3361" y="1117" width="430" height="766" rx="31" />
-        <text class="name" x="3792" y="2066" text-anchor="end">Whexy</text>
-      </g>
-      <g class="solo">
-        <rect class="edge" x="257" y="73" width="3326" height="1870" rx="47" />
-        <text class="name" x="3584" y="2066" text-anchor="end">Whexy</text>
-      </g>
+      <rect class="main edge" />
+      <rect class="camera edge" />
+      <text class="name" text-anchor="end">Whexy</text>
     </svg>
   </body>
 </html>

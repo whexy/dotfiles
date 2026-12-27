@@ -12,15 +12,37 @@ args@{ lib, pkgs, ... }:
 
   options.dotfiles.streaming.obs = {
     enable = lib.mkEnableOption "the declared OBS profile and Live Studio scenes (Apple silicon Macs)";
-    cameraId = lib.mkOption {
-      type = lib.types.nullOr lib.types.str;
-      default = null;
-      description = "AVFoundation unique ID of the camera; null leaves it to be picked in OBS.";
+    camera = {
+      id = lib.mkOption {
+        type = lib.types.str;
+        description = "AVFoundation unique ID of the camera.";
+      };
+      name = lib.mkOption {
+        type = lib.types.str;
+        description = "Name macOS gives the camera.";
+      };
+      width = lib.mkOption {
+        type = lib.types.ints.positive;
+        description = "Width of the video mode to use, which must have an AVFoundation session preset.";
+      };
+      height = lib.mkOption {
+        type = lib.types.ints.positive;
+        description = "Height of that video mode.";
+      };
     };
-    displayUuid = lib.mkOption {
-      type = lib.types.nullOr lib.types.str;
-      default = null;
-      description = "UUID of the display to capture; null leaves it to be picked in OBS.";
+    display = {
+      uuid = lib.mkOption {
+        type = lib.types.str;
+        description = "UUID of the display to capture.";
+      };
+      width = lib.mkOption {
+        type = lib.types.ints.positive;
+        description = "Width of the display. The scenes take its shape.";
+      };
+      height = lib.mkOption {
+        type = lib.types.ints.positive;
+        description = "Height of the display.";
+      };
     };
   };
 

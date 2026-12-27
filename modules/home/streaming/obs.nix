@@ -79,24 +79,140 @@ let
     };
   };
 
-  # What scene-collection.json leaves out because it depends on the machine,
-  # by source name.
+  # Where the scenes show the screen and the camera, on the 3840x2160 canvas.
+  # Live Layout has the screen as large as the topic line below it allows and
+  # the camera in the column that leaves; the other two scenes have one of them.
+  gap = 48;
+  # The largest box of the display's shape within a width and a height.
+  fitDisplay =
+    maxWidth: maxHeight:
+    if cfg.display.width * maxHeight >= maxWidth * cfg.display.height then
+      {
+        width = maxWidth;
+        height = maxWidth * cfg.display.height / cfg.display.width;
+      }
+    else
+      {
+        width = maxHeight * cfg.display.width / cfg.display.height;
+        height = maxHeight;
+      };
+  centered =
+    size:
+    size
+    // {
+      x = (3840 - size.width) / 2;
+      y = 72;
+    };
+  screenBox = fitDisplay 3264 1836 // {
+    x = gap;
+    y = gap;
+  };
+  cameraBox = rec {
+    x = screenBox.x + screenBox.width + gap;
+    y = screenBox.y + screenBox.height - height;
+    width = 3840 - gap - x;
+    height = lib.min 1200 (width * 16 / 9);
+  };
+  soloScreenBox = centered (fitDisplay 3328 1872);
+  soloCameraBox = centered {
+    width = 3328;
+    height = 1872;
+  };
+
+  # Scale to cover a box; live-layout.html hides what reaches past it.
+  cover =
+    {
+      crop ? 0,
+      ...
+    }@box:
+    {
+      bounds_type = 3;
+      bounds = {
+        x = box.width;
+        y = box.height;
+      };
+      bounds_rel = {
+        x = box.width / 1080.0;
+        y = box.height / 1080.0;
+      };
+      crop_left = crop;
+      crop_right = crop;
+    }
+    // at box.x box.y;
+  # OBS reads the relative position when there is one.
+  at = x: y: {
+    pos = { inherit x y; };
+    pos_rel = {
+      x = (x - 1920) / 1080.0;
+      y = (y - 1080) / 1080.0;
+    };
+  };
+  # The sides are cropped, or a wide picture would reach over the screen.
+  cameraCrop = (cfg.camera.width - cfg.camera.height * cameraBox.width / cameraBox.height) / 2;
+  itemSettings = {
+    "Live Layout" = {
+      "macOS Screen Capture" = cover screenBox;
+      "Video Capture Device" = cover (cameraBox // { crop = cameraCrop; });
+      "Topic" = at screenBox.x 1978;
+    };
+    "Live Camera" = {
+      "Video Capture Device" = cover soloCameraBox;
+      "Topic" = at soloCameraBox.x 1978;
+    };
+    "Live Screen" = {
+      "macOS Screen Capture" = cover soloScreenBox;
+      "Topic" = at soloScreenBox.x 1978;
+    };
+  };
+  boxCss =
+    prefix: box:
+    lib.concatMapStrings (key: "--${prefix}${key}: ${toString box.${key}}px; ") [
+      "x"
+      "y"
+      "width"
+      "height"
+    ];
+  soloCss =
+    box: ":root { ${boxCss "" box}--right: ${toString (box.x + box.width)}px; --camera: none; }";
+
+  # What depends on the machine, by source name.
   machineSettings = {
     "Intro Page".local_file = "${assets}/stream-intro.html";
-    "Layout".local_file = "${assets}/live-layout.html";
-    "Layout Solo".local_file = "${assets}/live-layout.html";
-    "Topic".local_file = "${assets}/topic.html";
-    "Video Capture Device" = lib.optionalAttrs (cfg.cameraId != null) { device = cfg.cameraId; };
-    "macOS Screen Capture" = lib.optionalAttrs (cfg.displayUuid != null) {
-      display_uuid = cfg.displayUuid;
+    "Layout" = {
+      local_file = "${assets}/live-layout.html";
+      css = ":root { ${boxCss "" screenBox}${boxCss "camera-" cameraBox}--right: ${toString (3840 - gap)}px; }";
     };
+    "Layout Camera" = {
+      local_file = "${assets}/live-layout.html";
+      css = soloCss soloCameraBox;
+    };
+    "Layout Screen" = {
+      local_file = "${assets}/live-layout.html";
+      css = soloCss soloScreenBox;
+    };
+    "Topic".local_file = "${assets}/topic.html";
+    "Video Capture Device" = {
+      device = cfg.camera.id;
+      device_name = cfg.camera.name;
+      preset = "AVCaptureSessionPreset${toString cfg.camera.width}x${toString cfg.camera.height}";
+    };
+    "macOS Screen Capture".display_uuid = cfg.display.uuid;
   };
   scenes = lib.importJSON ./obs/scene-collection.json;
   collection = json "obs-scene-collection.json" (
     scenes
     // {
       sources = map (
-        source: source // { settings = source.settings // (machineSettings.${source.name} or { }); }
+        source:
+        source
+        // {
+          settings =
+            source.settings
+            // (machineSettings.${source.name} or { })
+            // lib.optionalAttrs (itemSettings ? ${source.name}) {
+              items = map (item: item // (itemSettings.${source.name}.${item.name} or { })) source.settings.items;
+            };
+        }
       ) scenes.sources;
     }
   );

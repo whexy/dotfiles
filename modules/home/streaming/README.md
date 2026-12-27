@@ -33,15 +33,18 @@ properties, change the text in Custom CSS; leave it empty to show no topic:
 ## Changing the scenes
 
 - The pages are in `obs/`; a switch copies them to
-  `~/.local/share/obs-live-studio`, where OBS reads them. The openings drawn by
-  `live-layout.html` and the places of the screen and camera in the scenes must
-  match, so change both. The portrait camera reaches 2px past its opening, as
-  its crop is not exactly 9:16.
-- To keep scene edits made in OBS, quit it and write the collection back,
-  without the settings `obs.nix` fills in per machine:
+  `~/.local/share/obs-live-studio`, where OBS reads them.
+- `obs.nix` works out the places of the screen, camera and topic from the shape
+  of the Mac's display, and gives `live-layout.html` the matching openings.
+  Moving them in OBS lasts only until the declared collection changes; change
+  the boxes in `obs.nix` instead.
+- To keep other scene edits made in OBS, quit it and write the collection
+  back, without the settings `obs.nix` fills in per machine:
 
   ```sh
-  jq -S 'del(.sources[].settings | .local_file, .device, .display_uuid)' \
+  jq -S 'del(.sources[].settings
+      | .local_file, .device, .device_name, .preset, .display_uuid)
+    | del(.sources[] | select(.name | startswith("Layout")).settings.css)' \
     ~/"Library/Application Support/obs-studio/basic/scenes/Live_Studio.json" \
     > modules/home/streaming/obs/scene-collection.json
   ```
@@ -52,8 +55,10 @@ properties, change the text in Custom CSS; leave it empty to show no topic:
 
 ## On a new Mac
 
-- Enable `dotfiles.streaming.obs` in the home, with the camera's ID and the
-  display's UUID. Both are in the saved collection once picked in OBS.
+- Enable `dotfiles.streaming.obs` in the home and describe its `camera` and
+  `display`. Once both are picked in OBS, the saved collection has the camera's
+  ID and name as `device` and `device_name`, and the display's UUID as
+  `display_uuid`. The camera's size must be one OBS lists as a preset for it.
 - Allow OBS screen recording, camera and microphone access in System Settings.
 - Enter the Bilibili stream key in OBS, under Settings → Stream. OBS keeps it
   in `service.json`; it must not enter this repository, which is public.

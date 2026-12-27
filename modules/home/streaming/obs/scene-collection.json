@@ -137,10 +137,7 @@
       "push-to-mute-delay": 0,
       "push-to-talk": false,
       "push-to-talk-delay": 0,
-      "settings": {
-        "device_name": "Insta360 Link 2 Pro",
-        "preset": "AVCaptureSessionPreset3840x2160"
-      },
+      "settings": {},
       "sync": 0,
       "uuid": "379ec714-dd06-4693-9551-5b1fc27ec1a3",
       "versioned_id": "macos-avcapture",
@@ -864,7 +861,7 @@
             },
             "id": 2,
             "locked": false,
-            "name": "Layout Solo",
+            "name": "Layout Camera",
             "pos": {
               "x": 0.0,
               "y": 0.0
@@ -1068,7 +1065,7 @@
             },
             "id": 2,
             "locked": false,
-            "name": "Layout Solo",
+            "name": "Layout Screen",
             "pos": {
               "x": 0.0,
               "y": 0.0
@@ -1095,7 +1092,7 @@
             "show_transition": {
               "duration": 300
             },
-            "source_uuid": "0e6b9d54-2a3f-4c1b-b7f8-91d3c5a0e472",
+            "source_uuid": "7d15e0b4-8c62-4f39-9b0e-3fa8d2c6b791",
             "visible": true
           },
           {
@@ -1180,7 +1177,7 @@
       "monitoring_enabled": false,
       "monitoring_type": 0,
       "muted": false,
-      "name": "Layout Solo",
+      "name": "Layout Camera",
       "prev_ver": 553648128,
       "private_settings": {},
       "push-to-mute": false,
@@ -1188,7 +1185,6 @@
       "push-to-talk": false,
       "push-to-talk-delay": 0,
       "settings": {
-        "css": ":root { --view: solo; }",
         "height": 2160,
         "is_local_file": true,
         "width": 3840
@@ -1229,10 +1225,47 @@
         "css": ":root { --topic: \"\"; }",
         "height": 120,
         "is_local_file": true,
-        "width": 2800
+        "width": 2600
       },
       "sync": 0,
       "uuid": "c3f81a27-6d94-4e0a-a512-7b08e9d6f35c",
+      "versioned_id": "browser_source",
+      "volume": 1.0
+    },
+    {
+      "balance": 0.5,
+      "deinterlace_field_order": 0,
+      "deinterlace_mode": 0,
+      "enabled": true,
+      "flags": 0,
+      "hotkeys": {
+        "ObsBrowser.Refresh": [],
+        "libobs.monitor-off": [],
+        "libobs.monitor-on": [],
+        "libobs.mute": [],
+        "libobs.push-to-mute": [],
+        "libobs.push-to-talk": [],
+        "libobs.unmute": []
+      },
+      "id": "browser_source",
+      "mixers": 255,
+      "monitoring_enabled": false,
+      "monitoring_type": 0,
+      "muted": false,
+      "name": "Layout Screen",
+      "prev_ver": 553648128,
+      "private_settings": {},
+      "push-to-mute": false,
+      "push-to-mute-delay": 0,
+      "push-to-talk": false,
+      "push-to-talk-delay": 0,
+      "settings": {
+        "height": 2160,
+        "is_local_file": true,
+        "width": 3840
+      },
+      "sync": 0,
+      "uuid": "7d15e0b4-8c62-4f39-9b0e-3fa8d2c6b791",
       "versioned_id": "browser_source",
       "volume": 1.0
     }
