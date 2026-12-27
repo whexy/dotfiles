@@ -99,6 +99,7 @@ in
       # Firenvim (also needs `:call firenvim#install(0)` on the Neovim side)
       "firenvim@lacamb.re" = forceInstall "firenvim";
       "firefox@tampermonkey.net" = forceInstall "tampermonkey";
+      "ptdepiler.ptplugins@gmail.com" = forceInstall "pt-depiler";
       "uBlock0@raymondhill.net" = forceInstall "ublock-origin";
       "{d7742d87-e61d-4b78-b8a1-b469842139fa}" = forceInstall "vimium-ff";
       "{d634138d-c276-4fc8-924b-40a0ea21d284}" = forceInstall "1password-x-password-manager";
