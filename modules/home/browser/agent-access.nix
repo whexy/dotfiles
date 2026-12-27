@@ -36,8 +36,9 @@ let
       else
         ask "Let agents use your Firefox, with everything you are signed in to? Firefox restarts and keeps its tabs; private windows close." "Turn on" || exit 0
         # Firefox stops drawing a window that others cover, and menus then do not
-        # open for an agent. 0 turns that off.
-        flags=(--env MOZ_WINDOW_OCCLUSION=0 --args --marionette --remote-debugging-port)
+        # open for an agent. 0 turns that off. Remote access to moz-extension://
+        # pages needs the system-access flag.
+        flags=(--env MOZ_WINDOW_OCCLUSION=0 --env MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1 --args --marionette --remote-debugging-port)
       fi
 
       if running; then
