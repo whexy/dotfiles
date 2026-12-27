@@ -177,6 +177,11 @@ The switch sets the hostname to `<name>` and installs every service,
 including the updater daemon. Later switches by hand are
 `sudo darwin-rebuild switch --flake github:whexy/dotfiles#<name>`.
 
+Then pin its host key in the repo, so that every machine trusts it without
+asking: add the first two words of the Mac's `/etc/ssh/ssh_host_rsa_key.pub` as
+`<name>` to `machineHosts` in `lib/ssh-keys.nix`. A wiped Mac has a new key, and
+the others refuse it until that one is there.
+
 ## 10. Mac: what only the person at the Mac can do
 
 - Sign in to Tailscale. Activation prints the login URL, and warns that Rex

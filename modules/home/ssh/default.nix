@@ -46,6 +46,13 @@ let
   sharedServers = flake.lib.sshKeys.userServerHosts;
   relayNode = host: flake.lib.tailnetHost "${host}-relay";
 
+  # Both names of a machine, since ssh looks a key up by the one it was given.
+  pinnedHosts =
+    lib.mapAttrsToList (host: key: "${relayNode host} ${key}") sharedServers
+    ++ lib.mapAttrsToList (
+      host: key: "${host},${flake.lib.tailnetHost (flake.lib.tailnetNode host)} ${key}"
+    ) flake.lib.sshKeys.machineHosts;
+
   # One block for each host of this flake, by its bare name and its tailnet
   # name. The tag stands for all of them in the rules after these blocks.
   machine =
@@ -61,6 +68,8 @@ let
     // lib.optionalAttrs (node != flake.lib.tailnetHost host) { HostName = node; }
     // lib.optionalAttrs shared {
       User = "wenxuan";
+    }
+    // lib.optionalAttrs (shared || flake.lib.sshKeys.machineHosts ? ${host}) {
       StrictHostKeyChecking = "yes";
       UserKnownHostsFile = "~/${pinnedHostsFile}";
     }
@@ -142,7 +151,7 @@ in
           text = flake.lib.sshKeys.rsa + "\n";
         };
         home.file.${pinnedHostsFile} = lib.mkIf (!isWsl) {
-          text = lib.concatLines (lib.mapAttrsToList (host: key: "${relayNode host} ${key}") sharedServers);
+          text = lib.concatLines pinnedHosts;
         };
 
         # Under WSL the ssh on PATH is Windows' ssh.exe (openssh-wsl), which

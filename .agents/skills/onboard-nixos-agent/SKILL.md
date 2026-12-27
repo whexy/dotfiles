@@ -163,6 +163,11 @@ sudo tailscale up --force-reauth
 It refuses and prints the full command, which keeps the settings NixOS applied.
 Run that one, and give the owner the login URL it prints.
 
+Then pin its host key, so that every machine trusts it without asking: add the
+first two words of its `/etc/ssh/ssh_host_rsa_key.pub` as `<name>` to
+`machineHosts` in `lib/ssh-keys.nix`. A reinstalled machine has a new key, and
+the others refuse it until that one is there.
+
 ## 6. New: check GitHub, sign in to the agents
 
 GitHub needs no login. `gh`, git over HTTPS and Nix use the shared token in
