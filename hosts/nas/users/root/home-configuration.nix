@@ -10,6 +10,7 @@
 
   dotfiles = {
     tailnet.enable = true;
+    ssh.enable = true;
     # Root is trusted by its Nix daemon.
     nix.ciCache.enable = true;
     tunnels.hostName = "nas";
