@@ -9,13 +9,13 @@ let
 in
 python.buildPythonApplication (finalAttrs: {
   pname = "wisp-server";
-  version = "0.11.0";
+  version = "0.12.1";
   pyproject = true;
 
   src = pkgs.fetchPypi {
     pname = "wisp_python";
     inherit (finalAttrs) version;
-    hash = "sha256-NS5EmwSK5fk6eZ8RIi0KBHGJjnQMxFKzzRkLs0KUP4I=";
+    hash = "sha256-rSrKuuF0iGut4gLoiYNAfzakAPAVsnzHoP/MDN+qhBA=";
   };
 
   build-system = [
