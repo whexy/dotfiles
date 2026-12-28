@@ -27,6 +27,7 @@
     tooling = {
       kube.enable = lib.mkDefault true;
       appStoreConnect.enable = lib.mkDefault true;
+      simslim.enable = lib.mkDefault true;
     };
   };
 }

@@ -20,6 +20,7 @@
     };
     simpleStudio.enable = lib.mkEnableOption "SimpleStudio's App Store Connect key and distribution identity, which simple-pipe's TestFlight script signs and uploads with";
     celld.enable = lib.mkEnableOption "celld, the CLI for the cluster's celld fleets, and its agent skill";
+    simslim.enable = lib.mkEnableOption "simslim, which cuts the memory of Apple's simulators (macOS with Xcode)";
     craft.enable = lib.mkEnableOption "craft, the CLI for the cluster's VM sandboxes, and its agent skill";
     clustersWorkKey.enable = lib.mkEnableOption "the clusters-work agenix key, which that repository's dev shell decrypts its secrets with";
     woodpecker.enable = lib.mkEnableOption "woodpecker-cli preconfigured against my CI server";
@@ -39,6 +40,7 @@
     ./kube.nix
     ./network.nix
     ./simplestudio.nix
+    ./simslim.nix
     ./woodpecker.nix
   ];
 }

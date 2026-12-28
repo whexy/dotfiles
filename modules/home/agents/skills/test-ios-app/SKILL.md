@@ -1,6 +1,6 @@
 ---
 name: test-ios-app
-description: Check an iOS app on Wenxuan's Mac Mini simulators - when a simulator is worth it, where it runs, driving it through T3's device tools, the per-project harness and test account, and what a simulator cannot show. Use when a change to an iOS app (React Native, Expo or native) needs to be seen, tapped or screenshotted, when a review needs app screenshots, or when a project needs a simulator harness.
+description: Check an iOS app on Wenxuan's Mac Mini simulators - when a simulator is worth it, where it runs, slimming it with simslim before it boots, driving it through T3's device tools, the per-project harness and test account, and what a simulator cannot show. Use when a change to an iOS app (React Native, Expo or native) needs to be seen, tapped or screenshotted, when a review needs app screenshots, or when a project needs a simulator harness.
 ---
 
 # Testing an iOS app
@@ -41,13 +41,40 @@ Use the MacBook (`chicago`) only when Wenxuan asks.
 - Keep at most two simulators booted on the Mac Mini, and boot them one at a
   time. Three, or two booting cold at once, overload it until even ssh hangs.
 
+## Slim it first
+
+A stock simulator runs about 150 background services an app check never
+uses. `simslim` turns them off in Xcode's own simulator, which cuts its
+memory to about a third. Always start from a slim one: before you open a
+simulator, run on the Mac:
+
+```sh
+simslim auto <udid> --except photos
+```
+
+- It boots the simulator if it is off, and takes seconds when the simulator
+  is already slim. The first run on a simulator restarts it, so never run it
+  on one another session holds.
+- The slim state lasts across shutdowns. A new, erased or `simctl clone`d
+  simulator is stock again.
+- With `auto`, a service such as push or StoreKit starts when an installed
+  app asks for it. The first call can take 10 to 25 seconds, so wait before
+  you call it a bug. Apple's own apps are refused those services; `photos`
+  stays on for the photo picker.
+- When a system feature fails, rule simslim out before you blame the app:
+  `simslim enable <udid> <category>` turns a category on until the next boot
+  (`simslim profiles` lists them), and `simslim off <udid>` restores the
+  stock simulator. Run the `auto` command again afterwards.
+- `simslim measure <udid>` shows the memory a simulator uses.
+
 ## Drive it through T3
 
 T3's device tools show the simulator in Wenxuan's Device panel. Load them
 with ToolSearch
 `select:mcp__t3-code__device_list,mcp__t3-code__device_open,mcp__t3-code__device_screenshot,mcp__t3-code__device_close`,
-call `device_list`, then `device_open` the simulator you were given, or a
-free one. Never take a simulator another session holds. `device_open`
+call `device_list`, pick the simulator you were given or a free one,
+[slim it](#slim-it-first), then `device_open` it. Never take a simulator
+another session holds. `device_open`
 returns an `agent-device` command, called `$AD` below. Every launch, tap,
 text entry, deep link and screenshot goes through it. Keep `simctl` for what
 `$AD` cannot do: installing a build, writing the app's defaults or files
@@ -167,8 +194,8 @@ what a default 1x screenshot measures.
 Give each reviewer its own simulator (host id and device id from
 `device_list`) and the Mac checkout whose bundler is up. Because at most two
 simulators can be booted, run at most two reviewers at a time. The brief
-needs one line, with no ssh or `simctl` steps for the device:
+needs one line, with no other ssh or `simctl` steps for the device:
 
-> Read the `test-ios-app` skill and `<project skill>`; `device_open` host
-> `<hostId>` device `<id>`, then run `<harness> attach <id>` in
-> `<checkout>` on the Mac Mini.
+> Read the `test-ios-app` skill and `<project skill>`; slim device `<id>` as
+> the skill says, `device_open` it on host `<hostId>`, then run
+> `<harness> attach <id>` in `<checkout>` on the Mac Mini.

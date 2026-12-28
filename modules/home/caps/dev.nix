@@ -2,7 +2,12 @@
 # AI agents, every language toolchain and the heavy tooling bundles.
 # Package bundles live in the `tooling` and `editor` feature groups; this
 # preset enables all of them. Hosts disable bundles with plain assignments.
-args@{ config, lib, ... }:
+args@{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   osConfig = args.osConfig or null;
 in
@@ -57,6 +62,7 @@ in
       debug.enable = lib.mkDefault true;
       woodpecker.enable = lib.mkDefault true;
       appStoreConnect.enable = lib.mkDefault true;
+      simslim.enable = lib.mkDefault pkgs.stdenv.hostPlatform.isDarwin;
       aws.enable = lib.mkDefault true;
       cloudflare = {
         cli.enable = lib.mkDefault true;
