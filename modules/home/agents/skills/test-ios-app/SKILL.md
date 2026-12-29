@@ -102,21 +102,21 @@ When you finish, run the harness's `down`, then `device_close` with
 A project tested on simulators has one script for it and a project skill
 that says how to use it. In SimpleStudio these are `mobile/scripts/sim.sh`
 and `.agents/skills/ios-simulator`. Read both and use them. Do not set up a
-bundler, a port, an install or a sign-in by hand. If the script cannot do
+bundler, a port or an install by hand. If the script cannot do
 what you need, fix the script.
 
 A project without one gets a script with these commands, and a project skill
 for it:
 
-| Command                    | Does                                                                                                               |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `up`                       | starts this checkout's bundler (Metro) detached, on a port from the harness's own range, logging to the cache      |
-| `build`                    | builds the Debug app once per native fingerprint, into a cache every checkout shares, one build at a time          |
-| `attach <udid> ["$AD"]`    | installs the cached build if missing, points the app at this checkout's bundler, signs it in, opens it given `$AD` |
-| `go "$AD" <path>`          | opens a screen by deep link                                                                                        |
-| `tour "$AD" <dir> <label>` | screenshots every top-level screen, for reviews                                                                    |
-| `status`                   | shows what runs for this checkout and whether the test session still holds                                         |
-| `down`                     | stops this checkout's bundler and detaches its simulators                                                          |
+| Command                    | Does                                                                                                          |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `up`                       | starts this checkout's bundler (Metro) detached, on a port from the harness's own range, logging to the cache |
+| `build`                    | builds the Debug app once per native fingerprint, into a cache every checkout shares, one build at a time     |
+| `attach <udid> ["$AD"]`    | installs the cached build if missing, points the app at this checkout's bundler, opens it given `$AD`         |
+| `go "$AD" <path>`          | opens a screen by deep link                                                                                   |
+| `tour "$AD" <dir> <label>` | screenshots every top-level screen, for reviews                                                               |
+| `status`                   | shows what runs for this checkout                                                                             |
+| `down`                     | stops this checkout's bundler and detaches its simulators                                                     |
 
 - Key the build on the native side only: for Expo,
   `expo-updates runtimeversion:resolve` (or `@expo/fingerprint`). JavaScript
@@ -137,14 +137,14 @@ for it:
 
 ## The test account
 
-Sign the app in as a test account kept for agents, never as Wenxuan.
+Sign the app in to the project's local server, with the development account
+the project documents, through the app's own form. Never sign in as Wenxuan.
 
-- Its credentials are a 1Password item that the harness reads
-  itself. Never read, print or type them, and never sign in through the
-  app's form. The harness mints a session, keeps it in the cache with mode
-  600, and writes it into the app's container, where a Debug-only code path
-  reads it.
-- On production data, act as a careful user would, through the app or its
+- No machine holds credentials for a production test account. Do not look for
+  them, and do not ask Wenxuan for a sign-in to run a check.
+- If a project has no local server, check signed out or with fixtures, and say
+  what you could not check.
+- When Wenxuan has signed the app in to production for you, act as a careful user would, through the app or its
   API only. Never touch the database. Start slow or costly work (GPU jobs,
   messages to other people, anything paid) only when the change is about it,
   with the smallest settings, and never during a tour.
@@ -152,9 +152,8 @@ Sign the app in as a test account kept for agents, never as Wenxuan.
 - Remove what your check created (uploads, records, ratings) unless Wenxuan
   asked to keep it. Fixtures that the project skill lists as the account's
   seed are not leftovers.
-- A change that needs a server production does not run yet cannot be
-  checked against production. Release the server first, or use the
-  project's local server if it has one.
+- Run the local server from the branch you are checking, so that it has the
+  server changes the app needs.
 
 ## What a simulator cannot show
 
