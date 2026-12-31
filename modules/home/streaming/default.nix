@@ -3,12 +3,8 @@
 args@{ lib, pkgs, ... }:
 {
   imports = [
-    ./bilibili.nix
     ./obs.nix
   ];
-
-  options.dotfiles.streaming.bilibili.enable =
-    lib.mkEnableOption "bili-live-tool, which starts a Bilibili live stream and shows its keys for OBS (macOS)";
 
   options.dotfiles.streaming.obs = {
     enable = lib.mkEnableOption "the declared OBS profile and Live Studio scenes (Apple silicon Macs)";

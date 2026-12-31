@@ -60,5 +60,6 @@ properties, change the text in Custom CSS; leave it empty to show no topic:
   ID and name as `device` and `device_name`, and the display's UUID as
   `display_uuid`. The camera's size must be one OBS lists as a preset for it.
 - Allow OBS screen recording, camera and microphone access in System Settings.
-- Enter the Bilibili stream key in OBS, under Settings → Stream. OBS keeps it
-  in `service.json`; it must not enter this repository, which is public.
+- Go live at <https://live.whexy.men> and enter the stream key it gives you in
+  OBS, under Settings → Stream. OBS keeps it in `service.json`; it must not enter
+  this repository, which is public.

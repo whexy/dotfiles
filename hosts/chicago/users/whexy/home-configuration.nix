@@ -4,7 +4,6 @@
 
   dotfiles = {
     agenticTooling.video.editing.enable = true;
-    streaming.bilibili.enable = true;
     # The built-in screen and camera. The camera has no 4K mode.
     streaming.obs = {
       enable = true;

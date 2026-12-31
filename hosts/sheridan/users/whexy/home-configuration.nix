@@ -5,7 +5,6 @@
   dotfiles = {
     tooling.simpleStudio.enable = true;
     agenticTooling.spark.enable = true;
-    streaming.bilibili.enable = true;
     streaming.obs = {
       enable = true;
       # Insta360 Link 2 Pro. The ID includes the USB port, so it changes when
