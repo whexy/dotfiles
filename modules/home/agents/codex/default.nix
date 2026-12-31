@@ -29,7 +29,12 @@
         managedLinks = [ "AGENTS.md" ];
         # A snapshot stores the whole environment, tokens included, in a readable
         # file, and restores the one a session started with over later changes.
-        maintainedSettings.features.shell_snapshot = false;
+        maintainedSettings.features = {
+          shell_snapshot = false;
+        }
+        // lib.optionalAttrs (!config.dotfiles.desktop.apps.enable) {
+          apps = false;
+        };
         resetEnv = [
           "OPENAI_BASE_URL"
           "CODEX_API_KEY"
