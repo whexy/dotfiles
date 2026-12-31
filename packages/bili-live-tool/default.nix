@@ -19,6 +19,13 @@ let
     sourceRoot = "${src.name}/frontend";
     npmDepsHash = "sha256-bsEcf5OVXiTOOgnS/l5zwmoRQSmywztj7gsrhhzhNuA=";
     npmFlags = [ "--ignore-scripts" ];
+    # The page waits for this stylesheet before it runs its script, so the window
+    # stays blank whenever Google Fonts does not answer. macOS has PingFang SC,
+    # the next font in the page's list.
+    postPatch = ''
+      sed -i '/fonts\.googleapis\.com\|fonts\.gstatic\.com/d' index.html
+      ! grep -E 'fonts\.(googleapis|gstatic)\.com' index.html
+    '';
     installPhase = ''
       runHook preInstall
       cp -r dist $out
