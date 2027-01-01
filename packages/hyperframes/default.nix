@@ -9,7 +9,7 @@
 let
   inherit (pkgs) lib;
   inherit (pkgs.stdenv.hostPlatform) isLinux;
-  version = "0.10.84";
+  version = "0.10.85";
 
   # devDependencies only serve upstream's monorepo; its `workspace:*` ones
   # cannot be resolved from the registry, and dist/ already bundles them.
@@ -34,7 +34,7 @@ let
     repo = "hyperframes";
     tag = "v${version}";
     sparseCheckout = [ "skills" ];
-    hash = "sha256-mV+YpF0BBt+Fcrqb1I16rOagSYfmPA53p7EsOi3cxzE=";
+    hash = "sha256-mBECGVqP2pt4cLmBRBmVEDlaEhjgSrnnGgPC9Q5YQOc=";
   };
 
   # community/ nests skills that upstream installs on demand and leaves out of
@@ -109,10 +109,10 @@ pkgs.buildNpmPackage (finalAttrs: {
 
   src = pkgs.fetchurl {
     url = "https://registry.npmjs.org/hyperframes/-/hyperframes-${finalAttrs.version}.tgz";
-    hash = "sha256-8TPJmHgXtBV51R0HMi+XRg4kHQykbK6GJ/X16Pskgrg=";
+    hash = "sha256-EjBydu5kipcNxareXiOOSaVXsKm9uMrssQ3XrwoB4dY=";
   };
 
-  npmDepsHash = "sha256-/324GE7GKTJszYhqbRIZvCwrQWBcrEAME7oSZLUeZ5Y=";
+  npmDepsHash = "sha256-bU2lk/sp5O4Pwv5Jt9OX8R8iKUwjic/WDAo8Mu4rs+U=";
 
   # `init` copies its templates out of the store with their read-only modes,
   # then fails to rewrite them; the copies get their owner write bit back.
