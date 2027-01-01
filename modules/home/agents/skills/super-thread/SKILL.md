@@ -120,9 +120,9 @@ A member that stops on a design problem hands the decision back to you.
 Decide whether the plan changes, update the map, and steer the member or
 launch a new one. If the decision is mine to make, ask me rather than guess.
 
-Hold a member's ask for me to the same rule. Before you pass it on, check
-whether a member could do it instead; if so, send it back with that
-instruction.
+Hold a member's ask for me about its own piece to the same rule. Before you
+pass it on, check whether a member could do it instead; if so, send it back
+with that instruction.
 
 Launch a fix member only with evidence of the bug: a reproduction, or logs
 that show it. A failure seen once in one member's test is not enough.
@@ -132,8 +132,24 @@ that show it. A failure seen once in one member's test is not enough.
 - Check a member's numbers and security claims before you pass them to me,
   or mark them unverified. Have members prove a security property by testing
   it, not by reading code.
-- Settle a member once its work is merged and verified. Send a later fix in
-  its area back to that member rather than starting a new one.
+- Send a later fix or change to a member's own piece back to that member,
+  settled or not, rather than starting a new one.
+
+## Settle finished members
+
+Settling only hides a thread from my view. It stays readable, and a new
+prompt resumes it where it left off. My attention is limited: keep it for
+threads that are working, stuck, or waiting on me.
+
+- Settle a member yourself, without asking me, as soon as its assigned work is
+  done and verified, any PR of its is merged, nothing of its is running, and
+  nothing in that work waits on me.
+- A side finding does not keep a member open: a leaked secret to rotate, or a
+  problem outside its piece that it leaves to me. Take the finding over and
+  report it to me yourself. If it needs work, that goes to a new thread.
+- That you may need a member again is no reason to keep it open. Prompt it
+  when that work comes.
+- Whenever you wake, settle every member that meets this.
 
 ## Talk to me
 
