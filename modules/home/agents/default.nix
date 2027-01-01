@@ -25,5 +25,7 @@
     dotfiles.agents.skills = import ./skills.nix { inherit pkgs perSystem; };
     age.secrets = config.dotfiles.llmGateways.secrets;
     dotfiles.cloudflareAccess.serviceToken.enable = true;
+    # global-rules.md tells every agent to run it.
+    home.packages = [ perSystem.self.ai-quota ];
   };
 }

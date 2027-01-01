@@ -144,6 +144,12 @@ model's family, not by whichever harness lists it:
 - Gemini: Antigravity.
 - Every other model (Grok and the rest): OpenCode.
 
+### AI quota
+
+`ai-quota` prints what is left of each quota window per provider, and when it
+resets. Run it only when I ask about quota, or when a skill you are running
+needs it.
+
 ### Coding
 
 **Comments**
