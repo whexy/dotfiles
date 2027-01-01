@@ -1,7 +1,10 @@
 { flake, hostName, ... }:
 {
   dotfiles = {
-    t3code.testflightRunner.enable = true;
+    githubRunners = {
+      t3code.enable = true;
+      simpleStudio.enable = true;
+    };
     network = {
       # Ethernet (en0) gives sheridan a public campus address; en1 is Wi-Fi.
       tailscaleOnly.interfaces = [
