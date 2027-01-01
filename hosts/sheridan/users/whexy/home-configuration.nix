@@ -23,5 +23,8 @@
     };
   };
 
+  # 0 disables the screen saver: the display goes dark instead.
+  targets.darwin.currentHostDefaults."com.apple.screensaver".idleTime = 0;
+
   home.stateVersion = "26.05";
 }

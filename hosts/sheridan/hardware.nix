@@ -16,6 +16,6 @@ _: {
     ];
   };
 
-  # Turn off an attached display after 1 hour idle.
-  power.sleep.display = 60;
+  # Minutes idle; only the display sleeps (dotfiles.power.alwaysOn).
+  power.sleep.display = 10;
 }
