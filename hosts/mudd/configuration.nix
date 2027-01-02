@@ -25,5 +25,14 @@
     virtualization.docker.memoryCap = "65%";
   };
 
+  # journald drops container output when several containers log at full speed.
+  virtualisation.docker = {
+    logDriver = "local";
+    daemon.settings.log-opts = {
+      max-size = "20m";
+      max-file = "5";
+    };
+  };
+
   system.stateVersion = "25.11";
 }
