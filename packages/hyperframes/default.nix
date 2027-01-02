@@ -37,8 +37,9 @@ let
     hash = "sha256-mBECGVqP2pt4cLmBRBmVEDlaEhjgSrnnGgPC9Q5YQOc=";
   };
 
-  # community/ nests skills that upstream installs on demand and leaves out of
-  # its plugin bundles; broll needs none of them.
+  # community/ nests skills that upstream installs on demand and handover/
+  # nests stubs that send retired skill names to hyperframes; upstream leaves
+  # both out of its plugin bundles, and broll needs none of them.
   agentSkills =
     pkgs.runCommand "hyperframes-skills-${version}"
       {
@@ -49,7 +50,10 @@ let
       ''
         mkdir -p $out/share/skills
         for skill in ${skills}/skills/*/; do
-          [ "$(basename "$skill")" = community ] || cp -R "$skill" $out/share/skills/
+          case "$(basename "$skill")" in
+            community | handover) ;;
+            *) cp -R "$skill" $out/share/skills/ ;;
+          esac
         done
         chmod -R u+w $out/share/skills
         patchShebangs --host $out/share/skills
